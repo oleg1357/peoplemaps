@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { PeopleMapsLogo } from "./Logo";
 import { MapCard, type HomeMapCardData } from "./MapCard";
 import { IconMapMarker } from "./icons";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
+import { backendLive } from "@/lib/api-client";
+import { demoFetchMapData } from "@/lib/demo-store";
 
 export const HOME_CATEGORIES: { value: string; label: string }[] = [
   { value: "", label: "All" },
@@ -23,7 +25,37 @@ export const HOME_CATEGORIES: { value: string; label: string }[] = [
 export function HomePage({ liveMaps = [] }: { liveMaps?: HomeMapCardData[] }) {
   // Public maps + their spot counts are resolved server-side (see app/page.tsx)
   // and passed in as props, so the homepage makes no client data requests.
-  const allMaps = liveMaps;
+  // Demo mode keeps its spots in this browser (a map can be filled through
+  // Map admin → Import GeoJSON), so the cards' counts are refreshed here.
+  const [allMaps, setAllMaps] = useState(liveMaps);
+  useEffect(() => {
+    setAllMaps(liveMaps);
+    if (backendLive) return;
+    let active = true;
+    void (async () => {
+      try {
+        const counts = await Promise.all(
+          liveMaps.map(async (map) => {
+            const data = await demoFetchMapData(map.id);
+            return [map.id, data.spots.length] as const;
+          })
+        );
+        if (!active) return;
+        const byId = new Map(counts);
+        setAllMaps(
+          liveMaps.map((map) => ({
+            ...map,
+            spotCount: byId.get(map.id) ?? map.spotCount,
+          }))
+        );
+      } catch {
+        // keep the seeded counts
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [liveMaps]);
 
   const [category, setCategory] = useState("");
   const filtered =

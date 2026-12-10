@@ -1,0 +1,929 @@
+{
+ "type": "FeatureCollection",
+ "name": "demo-water",
+ "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+ "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "source": "https://nominatim.openstreetmap.org",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5828546,
+     55.7065025
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Århusgade",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/6522616485"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5622607,
+     55.6708904
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Kødbyen",
+    "street": "Halmtorvet",
+    "city": "København",
+    "zip": 1703,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/10917923413"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5049622,
+     55.7130223
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Brønshøj",
+    "street": "Mosesvinget",
+    "city": "København",
+    "zip": 2700,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/2700984814"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5890145,
+     55.7146801
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Lautrupskaj",
+    "city": "København",
+    "zip": 2150,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/3308080169"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5445432,
+     55.6892153
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Nørrebro",
+    "street": "Hans Egedes Gade",
+    "city": "København",
+    "zip": 1959,
+    "status": "open",
+    "hours": "Jan-Dec",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/8307715364"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5644708,
+     55.6801977
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Kødbyen",
+    "street": "Nørre Farimagsgade",
+    "city": "København",
+    "zip": 1365,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/11028440808"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5641815,
+     55.7004425
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Edel Sauntes Allé",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/9931636481"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.636421,
+     55.6575459
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Sundbyøster",
+    "street": "Amager Strandvej",
+    "city": "Sundbyerne",
+    "zip": 1441,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/11662902644"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5568761,
+     55.6686323
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Kødbyen",
+    "street": "Halmtorvet",
+    "city": "København",
+    "zip": 1712,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/9953289913"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5724646,
+     55.7001524
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Øster Allé",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/5001271188"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5007581,
+     55.7058632
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Brønshøj",
+    "street": "Kirketoften",
+    "city": "København",
+    "zip": 2700,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/8308202988"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5791425,
+     55.6906592
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Indre By",
+    "street": "Stockholmsgade",
+    "city": "København",
+    "zip": 1307,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/7425621285"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5783308,
+     55.6976462
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Sortedam Dossering",
+    "city": "København",
+    "zip": 1350,
+    "status": "open",
+    "hours": "Apr 01-Oct 15",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/9952443760"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5830478,
+     55.6626038
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Ballonparken",
+    "street": "Artillerivej",
+    "city": "København",
+    "zip": 1411,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/2700695230"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5756764,
+     55.6814345
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Indre By",
+    "street": "Købmagergade",
+    "city": "København",
+    "zip": 1150,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/13076578831"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5540011,
+     55.6706456
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Vesterbro",
+    "street": "Absalonsgade",
+    "city": "København",
+    "zip": 1658,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/5035554000"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6388447,
+     55.6489279
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Sundbyøster",
+    "street": "Hedegaardsvej",
+    "city": "Sundbyerne",
+    "zip": 2300,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/14299872957"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5827264,
+     55.7123713
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Svendborggade",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/13074907382"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5977292,
+     55.6890557
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Indre By",
+    "street": "Churchillparken",
+    "city": "København",
+    "zip": 1259,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/2953976981"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5757911,
+     55.6990597
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Blegdamsvej",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/9924430819"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5728798,
+     55.7059204
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Serridslevvej",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/12106406353"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5092253,
+     55.7025288
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Brønshøj",
+    "street": "Svenskelejren",
+    "city": "København",
+    "zip": 2400,
+    "status": "open",
+    "hours": "Apr-Sep",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/1399434657"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5781561,
+     55.6773986
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Indre By",
+    "street": "Gammel Strand",
+    "city": "København",
+    "zip": 1202,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/7769649950"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5774092,
+     55.6993855
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Trianglen",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/12231040720"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5713306,
+     55.7043065
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Per Henrik Lings Allé",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/3567018857"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5951193,
+     55.6924113
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Indre By",
+    "street": "Kastellet",
+    "city": "København",
+    "zip": 1263,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/2430937762"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5517925,
+     55.6676838
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Vesterbro",
+    "street": "Estlandsgade",
+    "city": "København",
+    "zip": 1724,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/4985388763"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5715483,
+     55.6828712
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Indre By",
+    "street": "Nørre Voldgade",
+    "city": "København",
+    "zip": 1131,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/10959130064"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5878854,
+     55.7064625
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Hjørringgade",
+    "city": "København",
+    "zip": 2150,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/9521488757"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5660184,
+     55.6741008
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Kødbyen",
+    "street": "Bernstorffsgade",
+    "city": "København",
+    "zip": 1570,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/13120239318"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.522037,
+     55.7047519
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Bispebjerg",
+    "street": "Gråspurvevej",
+    "city": "København",
+    "zip": 2400,
+    "status": "open",
+    "hours": "Apr-Sep",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/8307695156"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5652374,
+     55.7144533
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Borgervænget",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "Apr-Sep",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/8307710629"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5663299,
+     55.6989184
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Frederik V's Vej",
+    "city": "København",
+    "zip": 1355,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/10114105984"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5452106,
+     55.645742
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Valby",
+    "street": "Grethe Ingmanns Vej",
+    "city": "København",
+    "zip": 2450,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/13814833432"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5920507,
+     55.6569531
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Amagerbro",
+    "street": "Amagerfælledvej",
+    "city": "København",
+    "zip": 2300,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "sink in room for bottle refund machine",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/8989905820"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5751672,
+     55.7116404
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Østerbro",
+    "street": "Musholmgade",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/7528841086"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5462985,
+     55.6669633
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Vesterbro",
+    "street": "Enghave Plads",
+    "city": "København",
+    "zip": 1675,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/9001878299"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.578271,
+     55.6880275
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Indre By",
+    "street": "Sølvgade",
+    "city": "København",
+    "zip": 1307,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/9887214817"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5876712,
+     55.6804467
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Indre By",
+    "street": "Nyhavn",
+    "city": "København",
+    "zip": 1056,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/10829551805"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5580003,
+     55.6825049
+    ]
+   },
+   "properties": {
+    "name": "Drinking fountain · Kødbyen",
+    "street": "Peblinge Dossering",
+    "city": "København",
+    "zip": 1633,
+    "status": "open",
+    "hours": "",
+    "tags": "drinking-water, refill",
+    "tip": "",
+    "marker": "🚰",
+    "markerColor": "#3BB0A0",
+    "osm": "node/8668638326"
+   }
+  }
+ ]
+}

@@ -1,0 +1,929 @@
+{
+ "type": "FeatureCollection",
+ "name": "demo-cph-groceries",
+ "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+ "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "source": "https://nominatim.openstreetmap.org",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5380658,
+     55.6995686
+    ]
+   },
+   "properties": {
+    "name": "Supermarket · Nørrebro",
+    "street": "Lundtoftegade",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/1787624617"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5408678,
+     55.699794
+    ]
+   },
+   "properties": {
+    "name": "10 Plus",
+    "street": "Nørrebrogade",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/4387037513"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5613332,
+     55.6878171
+    ]
+   },
+   "properties": {
+    "name": "365discount",
+    "street": "Ravnsborggade",
+    "city": "København",
+    "zip": 1371,
+    "status": "open",
+    "hours": "Mo-Su 08:00-22:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/1200105792"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5676544,
+     55.6842272
+    ]
+   },
+   "properties": {
+    "name": "365discount",
+    "street": "Vendersgade",
+    "city": "København",
+    "zip": 1363,
+    "status": "open",
+    "hours": "Mo-Su 08:00-22:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/1457621523"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.549453,
+     55.6951499
+    ]
+   },
+   "properties": {
+    "name": "365discount",
+    "street": "Jagtvej",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "Mo-Fr 07:00-22:00; Sa-Su 08:00-22:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/3670593429"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5346597,
+     55.6484839
+    ]
+   },
+   "properties": {
+    "name": "365discount",
+    "street": "Mozarts Plads",
+    "city": "København",
+    "zip": 2450,
+    "status": "open",
+    "hours": "Mo-Su,PH 07:00-22:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/283040256"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.55631,
+     55.71783
+    ]
+   },
+   "properties": {
+    "name": "365discount",
+    "street": "Strødamvej",
+    "city": "København",
+    "zip": 2900,
+    "status": "open",
+    "hours": "Mo-Su 08:00-21:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/3404320602"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5457834,
+     55.6965161
+    ]
+   },
+   "properties": {
+    "name": "Aeiat Marked",
+    "street": "Nørrebrogade",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "Mo-Su 09:30-20:00",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/4163123989"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.563321,
+     55.6716628
+    ]
+   },
+   "properties": {
+    "name": "Afro products",
+    "street": "Reverdilsgade",
+    "city": "København",
+    "zip": 1701,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/6761763054"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6028956,
+     55.664201
+    ]
+   },
+   "properties": {
+    "name": "Al-Basra Marked",
+    "street": "Holmbladsgade",
+    "city": "København",
+    "zip": 1426,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/9067467680"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.55756,
+     55.718221
+    ]
+   },
+   "properties": {
+    "name": "Alis Shop",
+    "street": "Lyngbyvej",
+    "city": "København",
+    "zip": 2900,
+    "status": "open",
+    "hours": "Mo-Fr 09:30-20:00; Sa,Su 10:00-19:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/8693151026"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5308991,
+     55.680145
+    ]
+   },
+   "properties": {
+    "name": "Alma Frederiksberg",
+    "street": "Sylows Allé",
+    "city": "Frederiksberg",
+    "zip": 1861,
+    "status": "open",
+    "hours": "08:00-21:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/9550478506"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5409697,
+     55.6998704
+    ]
+   },
+   "properties": {
+    "name": "Alsaadi Greens",
+    "street": "Heimdalsgade",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "Mo-Su 10:00-23:00",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/10929239364"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5483294,
+     55.6871034
+    ]
+   },
+   "properties": {
+    "name": "Baka d'Busk Pickle Shop",
+    "street": "Rantzausgade",
+    "city": "København",
+    "zip": 1960,
+    "status": "open",
+    "hours": "Mo-Fr 12:00-18:00, Sa-Su 10:00-18:00",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/14381209301"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.576331,
+     55.691291
+    ]
+   },
+   "properties": {
+    "name": "Brugsen",
+    "street": "Øster Farimagsgade",
+    "city": "København",
+    "zip": 1307,
+    "status": "open",
+    "hours": "",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/8693151020"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5084081,
+     55.6786429
+    ]
+   },
+   "properties": {
+    "name": "Brugsen",
+    "street": "Peter Bangs Vej",
+    "city": "Frederiksberg",
+    "zip": 2000,
+    "status": "open",
+    "hours": "",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/12832379010"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5971912,
+     55.6752064
+    ]
+   },
+   "properties": {
+    "name": "Brugsen",
+    "street": "Brobergsgade",
+    "city": "København",
+    "zip": 1427,
+    "status": "open",
+    "hours": "08:00-21:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/567867801"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5362006,
+     55.6859945
+    ]
+   },
+   "properties": {
+    "name": "California Frugt & Grønt",
+    "street": "Godthåbsvej",
+    "city": "Frederiksberg",
+    "zip": 1953,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/279715915"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5637284,
+     55.6720758
+    ]
+   },
+   "properties": {
+    "name": "Denn Jai Market",
+    "street": "Reventlowsgade",
+    "city": "København",
+    "zip": 1651,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/6761915973"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5007899,
+     55.6507227
+    ]
+   },
+   "properties": {
+    "name": "Din SuperCenter",
+    "street": "Frugthaven",
+    "city": "København",
+    "zip": 2500,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/9592745130"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.567139,
+     55.691389
+    ]
+   },
+   "properties": {
+    "name": "Elite købmand",
+    "street": "Sortedam Dossering",
+    "city": "København",
+    "zip": 1357,
+    "status": "open",
+    "hours": "Mo-Su,PH 11:30-18:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/8629532327"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.563406,
+     55.6719099
+    ]
+   },
+   "properties": {
+    "name": "EVETH'S",
+    "street": "Reverdilsgade",
+    "city": "København",
+    "zip": 1701,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/6761806476"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5543772,
+     55.6959273
+    ]
+   },
+   "properties": {
+    "name": "Fensmark Købmand",
+    "street": "Fensmarkgade",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/12737778050"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5323765,
+     55.6818426
+    ]
+   },
+   "properties": {
+    "name": "Føtex",
+    "street": "Solbjerg Plads",
+    "city": "Frederiksberg",
+    "zip": 1861,
+    "status": "open",
+    "hours": "",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/3739204300"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5457073,
+     55.6758439
+    ]
+   },
+   "properties": {
+    "name": "Føtex",
+    "street": "H.C. Ørsteds Vej",
+    "city": "Frederiksberg",
+    "zip": 1901,
+    "status": "open",
+    "hours": "Mo-Su 07:00-22:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/12915073174"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5776515,
+     55.7014643
+    ]
+   },
+   "properties": {
+    "name": "Føtex",
+    "street": "J. E. Ohlsens Gade",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "07:00-22:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/3395999453"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5594295,
+     55.6885016
+    ]
+   },
+   "properties": {
+    "name": "Føtex",
+    "street": "Nørrebrogade",
+    "city": "København",
+    "zip": 1371,
+    "status": "open",
+    "hours": "Mo-Su 07:00-22:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/8774074057"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5988501,
+     55.6663916
+    ]
+   },
+   "properties": {
+    "name": "Føtex",
+    "street": "Uplandsgade",
+    "city": "København",
+    "zip": 1426,
+    "status": "open",
+    "hours": "Mo-Su,PH 07:00-22:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/5159818746"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.537371,
+     55.700724
+    ]
+   },
+   "properties": {
+    "name": "Frugtboden",
+    "street": "Nordre Fasanvej",
+    "city": "København",
+    "zip": 2400,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/8895056756"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5569579,
+     55.6712516
+    ]
+   },
+   "properties": {
+    "name": "Green World",
+    "street": "Gasværksvej",
+    "city": "København",
+    "zip": 1656,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/13624096559"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5498596,
+     55.7029611
+    ]
+   },
+   "properties": {
+    "name": "GRØNNE BØNNER",
+    "street": "Fafnersgade",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "Mo-Fr 10:00-18:00; Sa 10:00-16:00",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/13811837225"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6006007,
+     55.673027
+    ]
+   },
+   "properties": {
+    "name": "Grønsagen",
+    "street": "Fabriksområdet",
+    "city": "København",
+    "zip": 1440,
+    "status": "open",
+    "hours": "Mo 10:00-19:00;Tu 10:00-18:00;We-Su 10:00-19:00",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "way/88407885"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.559714,
+     55.6878556
+    ]
+   },
+   "properties": {
+    "name": "Hind Marked",
+    "street": "Blågårdsgade",
+    "city": "København",
+    "zip": 1370,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/3287971361"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5604825,
+     55.6895531
+    ]
+   },
+   "properties": {
+    "name": "Jafa Frugt & Grønt",
+    "street": "Fælledvej",
+    "city": "København",
+    "zip": 1371,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/8849254686"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.61013,
+     55.655427
+    ]
+   },
+   "properties": {
+    "name": "Jaffa Frugt og Grønt",
+    "street": "Amagerbrogade",
+    "city": "Sundbyerne",
+    "zip": 2300,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/9060514083"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5598745,
+     55.6697601
+    ]
+   },
+   "properties": {
+    "name": "Kødbyens Købmand",
+    "street": "Halmtorvet",
+    "city": "København",
+    "zip": 1700,
+    "status": "open",
+    "hours": "",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/13069219041"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5785769,
+     55.7000127
+    ]
+   },
+   "properties": {
+    "name": "Køkkenhaven",
+    "street": "Nordre Frihavnsgade",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/13452652913"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5869178,
+     55.6832031
+    ]
+   },
+   "properties": {
+    "name": "Kongens Frugt & Grønt",
+    "street": "Store Kongensgade",
+    "city": "København",
+    "zip": 1301,
+    "status": "open",
+    "hours": "",
+    "tags": "greengrocer",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "node/1497191038"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6037744,
+     55.6568141
+    ]
+   },
+   "properties": {
+    "name": "Kvickly",
+    "street": "Tingvej",
+    "city": "Sundbyerne",
+    "zip": 2300,
+    "status": "open",
+    "hours": "Mo-Su 08:00-21:00",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "way/143436021"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5501567,
+     55.6519608
+    ]
+   },
+   "properties": {
+    "name": "Lidl",
+    "street": "Teglholmsgade",
+    "city": "København",
+    "zip": 1731,
+    "status": "open",
+    "hours": "",
+    "tags": "supermarket",
+    "tip": "",
+    "marker": "🛒",
+    "markerColor": "#61C67A",
+    "osm": "way/1551030445"
+   }
+  }
+ ]
+}

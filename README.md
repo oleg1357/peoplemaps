@@ -78,6 +78,17 @@ admin tab. `npx tsc --noEmit` type-checks the whole app, and
 `.github/workflows/ci.yml` runs lint + types + tests + build, then the e2e
 suite, on every push.
 
+### Seeding real places
+
+`node scripts/fetch-osm-geojson.mjs` fills the maps from OpenStreetMap: it asks
+Nominatim (at most one request a second) for supermarkets, cafés, parks, food
+halls, drinking fountains and late-night kitchens inside central Copenhagen and
+writes one GeoJSON file per map to `public/osm/*.json` (also seeded into the
+demo maps, so they open populated). Import them again through **Map admin →
+Import GeoJSON** (each file is one map) or over the admin API. The data is ©
+OpenStreetMap contributors, ODbL 1.0 — the graffiti map keeps its curated
+spots, because OSM maps only one mural in Copenhagen.
+
 ### In the demo
 
 Demo mode needs no credentials: the seeded maps, spots, zones and routes live in

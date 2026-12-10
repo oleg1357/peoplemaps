@@ -13,6 +13,13 @@ import type {
   Route,
   NotificationEntry,
 } from "./types";
+import { parseGeoJson } from "./import";
+import groceriesOsm from "@/public/osm/copenhagen-groceries.json";
+import coffeeOsm from "@/public/osm/best-coffee.json";
+import parksOsm from "@/public/osm/hidden-parks.json";
+import streetfoodOsm from "@/public/osm/street-food.json";
+import waterOsm from "@/public/osm/water-fountains.json";
+import latenightOsm from "@/public/osm/late-night.json";
 
 export const DEMO_MAP_IDS = {
   groceries: "demo-cph-groceries",
@@ -69,7 +76,7 @@ export const DEMO_MAPS: MapDocument[] = [
     mapEmoji: "🛒",
     region: "Copenhagen",
     showOnHomepage: true,
-    enableClustering: false,
+    enableClustering: true,
     choroplethRamp: "sequential",
     choroplethMetric: "priceLevel",
     category: "shopping",
@@ -123,7 +130,7 @@ export const DEMO_MAPS: MapDocument[] = [
     allowComments: true,
     allowPhotos: true,
     collaborationMode: "anyone",
-    enableClustering: false,
+    enableClustering: true,
     category: "outdoors",
     tags: "parks, gardens, quiet",
   },
@@ -149,7 +156,7 @@ export const DEMO_MAPS: MapDocument[] = [
     allowComments: true,
     allowPhotos: true,
     collaborationMode: "anyone",
-    enableClustering: false,
+    enableClustering: true,
     category: "food",
     tags: "streetfood, market, stalls",
   },
@@ -201,7 +208,7 @@ export const DEMO_MAPS: MapDocument[] = [
     allowComments: true,
     allowPhotos: true,
     collaborationMode: "anyone",
-    enableClustering: false,
+    enableClustering: true,
     choroplethRamp: "diverging",
     choroplethMetric: "rating",
     category: "outdoors",
@@ -227,7 +234,7 @@ export const DEMO_MAPS: MapDocument[] = [
     allowComments: true,
     allowPhotos: true,
     collaborationMode: "anyone",
-    enableClustering: false,
+    enableClustering: true,
     choroplethRamp: "sequential",
     choroplethMetric: "priceLevel",
     category: "food",
@@ -286,12 +293,37 @@ const communitySeeds: DemoSpotSeed[] = [
   { _id: "demo-spot-l3", name: "Late Slice Pizzeria", street: "Amagerbrogade 19", city: "Copenhagen", zip: 2300, lat: 55.6639, lng: 12.602, priceLevel: 2, hoursNote: "Daily to 02:00", tags: ["pizza", "open-late"], tip: "Ask for the pepperoni by-the-slice window.", status: "open", marker: "🌙", markerColor: "#FF8A3D", createdBy: null, mapId: DEMO_MAP_IDS.latenight },
 ];
 
+// The demo maps are also filled with real OpenStreetMap places, fetched by
+// scripts/fetch-osm-geojson.mjs (© OpenStreetMap contributors, ODbL 1.0), so
+// they open populated. Map creators can still import more in the admin.
+function osmSeeds(
+  file: unknown,
+  mapId: DemoSpotSeed["mapId"],
+  prefix: string
+): DemoSpotSeed[] {
+  return parseGeoJson(file).spots.map((spot, i) => ({
+    ...spot,
+    _id: `${prefix}-osm-${i + 1}`,
+    mapId,
+  }));
+}
+
+const osmSpots: DemoSpotSeed[] = [
+  ...osmSeeds(groceriesOsm, DEMO_MAP_IDS.groceries, "osm-g"),
+  ...osmSeeds(coffeeOsm, DEMO_MAP_IDS.coffee, "osm-c"),
+  ...osmSeeds(parksOsm, DEMO_MAP_IDS.parks, "osm-p"),
+  ...osmSeeds(streetfoodOsm, DEMO_MAP_IDS.streetfood, "osm-s"),
+  ...osmSeeds(waterOsm, DEMO_MAP_IDS.water, "osm-w"),
+  ...osmSeeds(latenightOsm, DEMO_MAP_IDS.latenight, "osm-l"),
+];
+
 export const DEMO_SPOTS: Spot[] = [
   ...groceriesSeeds,
   ...coffeeSeeds,
   ...parksSeeds,
   ...streetfoodSeeds,
   ...communitySeeds,
+  ...osmSpots,
 ].map((s, idx) => ({
   ...s,
   createdBy: s.createdBy ?? String((idx % 4) + 1),

@@ -1,0 +1,929 @@
+{
+ "type": "FeatureCollection",
+ "name": "demo-coffee",
+ "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+ "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "source": "https://nominatim.openstreetmap.org",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5892621,
+     55.6863395
+    ]
+   },
+   "properties": {
+    "name": "Chillz Ice & Coffee",
+    "street": "Store Kongensgade",
+    "city": "København",
+    "zip": 1303,
+    "status": "open",
+    "hours": "10:00-21:00",
+    "tags": "coffee, sandwich, ice-cream",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/12838475034"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5714577,
+     55.6775064
+    ]
+   },
+   "properties": {
+    "name": "Coffee Industry Sweden Ströget",
+    "street": "Frederiksberggade",
+    "city": "København",
+    "zip": 1459,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee, coffee-shop",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/10807087540"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5792287,
+     55.6981334
+    ]
+   },
+   "properties": {
+    "name": "Dallas Coffee",
+    "street": "Slagelsegade",
+    "city": "København",
+    "zip": 1317,
+    "status": "open",
+    "hours": "Th 08:00-14:00; Mo-We 08:00-16:00; Fr 09:00-14:00",
+    "tags": "coffee, coffee-shop",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/9151044944"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.572862,
+     55.669141
+    ]
+   },
+   "properties": {
+    "name": "Espresso House Scandic Spectrum",
+    "street": "Mitchellsgade",
+    "city": "København",
+    "zip": 1568,
+    "status": "open",
+    "hours": "07:00-19:00; Sa-Su 08:00-19:00",
+    "tags": "coffee, coffee-shop",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/10775877568"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5790556,
+     55.6875473
+    ]
+   },
+   "properties": {
+    "name": "Nordhavn Coffee Room",
+    "street": "Georg Brandes Plads",
+    "city": "København",
+    "zip": 1307,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee, coffee-shop",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/8300566278"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5875338,
+     55.6843662
+    ]
+   },
+   "properties": {
+    "name": "Nude Coffee",
+    "street": "Store Kongensgade",
+    "city": "København",
+    "zip": 1303,
+    "status": "open",
+    "hours": "We-Fr 10:00-18:00;Sa-Su 10:00-17:00",
+    "tags": "coffee, coffee-shop",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/13584527275"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5752304,
+     55.6901231
+    ]
+   },
+   "properties": {
+    "name": "Ø12 Coffee and Eatery",
+    "street": "Øster Farimagsgade",
+    "city": "København",
+    "zip": 1352,
+    "status": "open",
+    "hours": "07:00-24:00, Su 08:00-24:00, Fr 07:00-02:00, Sa 08:00-02:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/6771962804"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5743867,
+     55.6787842
+    ]
+   },
+   "properties": {
+    "name": "Original Coffee Jorcks Passage",
+    "street": "Jorcks Passage",
+    "city": "København",
+    "zip": 1162,
+    "status": "open",
+    "hours": "Mo-Fr 07:30-17:00; Sa,Su 09:00-17:00",
+    "tags": "coffee, coffee-shop",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/10916802086"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5602723,
+     55.6633543
+    ]
+   },
+   "properties": {
+    "name": "Riccos kaffe",
+    "street": "Det Grønne Strøg",
+    "city": "København",
+    "zip": 1714,
+    "status": "open",
+    "hours": "Mo-Fr 08:00-18:00, Sa-Su 08:30-18:00",
+    "tags": "coffee, coffee-shop",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/10785357216"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5607407,
+     55.6617944
+    ]
+   },
+   "properties": {
+    "name": "Starbucks",
+    "street": "Kalvebod Brygge",
+    "city": "København",
+    "zip": 1561,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee, coffee-shop",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/4419014639"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.580247,
+     55.7062679
+    ]
+   },
+   "properties": {
+    "name": "Café · Østerbro",
+    "street": "Århusgade",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/8151038712"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5749848,
+     55.6764713
+    ]
+   },
+   "properties": {
+    "name": "Bastard Cafe",
+    "street": "Magstræde",
+    "city": "København",
+    "zip": 1204,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee, international, snack",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/1613010941"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5568287,
+     55.681947
+    ]
+   },
+   "properties": {
+    "name": "Bingcha",
+    "street": "Rosenørns Allé",
+    "city": "København",
+    "zip": 1633,
+    "status": "open",
+    "hours": "Tu-Su 12:00-18:00",
+    "tags": "coffee, korean, dessert",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/8144238926"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5808914,
+     55.6869232
+    ]
+   },
+   "properties": {
+    "name": "Blue Bike Café",
+    "street": "Sølvgade",
+    "city": "København",
+    "zip": 1307,
+    "status": "open",
+    "hours": "Mo-Sa 08:30-18:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/4729863169"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5572488,
+     55.6963878
+    ]
+   },
+   "properties": {
+    "name": "Bonni",
+    "street": "Fensmarkgade",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/13476760944"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5447623,
+     55.6922576
+    ]
+   },
+   "properties": {
+    "name": "BRÆT - Board Games & Brews",
+    "street": "Jægersborggade",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "We-Th 10:00-22:00;Fr-Sa 10:00-23:00;Su 10:00-18:00;Mo-Tu off",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/13017363996"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6112077,
+     55.6920147
+    ]
+   },
+   "properties": {
+    "name": "Bread and Wine",
+    "street": "Refshalevej",
+    "city": "København",
+    "zip": 1432,
+    "status": "open",
+    "hours": "May-Sep 09:00-18:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/4510144616"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5277088,
+     55.6783875
+    ]
+   },
+   "properties": {
+    "name": "Cafe MØS",
+    "street": "Andebakkesti",
+    "city": "Frederiksberg",
+    "zip": 1854,
+    "status": "open",
+    "hours": "11:00-22:30; Th-Fr 11:00-24:00; Sa 09:00-24:00;Su 09:00-17:00;Mo off",
+    "tags": "coffee, regional",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/12929967040"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5725711,
+     55.6833763
+    ]
+   },
+   "properties": {
+    "name": "Cafe Vivaldi",
+    "street": "Nørre Voldgade",
+    "city": "København",
+    "zip": 1131,
+    "status": "open",
+    "hours": "Su-Th 11:00-21:30; Fr,Sa 11:00-23:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/7684763777"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5915653,
+     55.6739679
+    ]
+   },
+   "properties": {
+    "name": "Cafe Wilder",
+    "street": "Sankt Annæ Gade",
+    "city": "København",
+    "zip": 1408,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/313730187"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.530482,
+     55.681549
+    ]
+   },
+   "properties": {
+    "name": "CBS Solbjerg Plads",
+    "street": "Solbjerg Plads",
+    "city": "Frederiksberg",
+    "zip": 1861,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/7832337369"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5909995,
+     55.671257
+    ]
+   },
+   "properties": {
+    "name": "Christianshavns Beboerhus",
+    "street": "Dronningensgade",
+    "city": "København",
+    "zip": 1420,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/729601933"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.565102,
+     55.675424
+    ]
+   },
+   "properties": {
+    "name": "Dalle Valle Axeltorv",
+    "street": "Axeltorv",
+    "city": "København",
+    "zip": 1609,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/5901316905"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.600204,
+     55.7020367
+    ]
+   },
+   "properties": {
+    "name": "Danmarks Nationalbank",
+    "street": "Langelinie Allé",
+    "city": "København",
+    "zip": 1259,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/8203988445"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5898724,
+     55.6455845
+    ]
+   },
+   "properties": {
+    "name": "Diamantgangen",
+    "street": "Diamantgangen",
+    "city": "København",
+    "zip": 2300,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "way/25901384"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.574665,
+     55.6813002
+    ]
+   },
+   "properties": {
+    "name": "Emmylou Café",
+    "street": "Krystalgade",
+    "city": "København",
+    "zip": 1169,
+    "status": "open",
+    "hours": "10:00-17:00; Su 10:00-16:00; We off",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/10828212613"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.591256,
+     55.661014
+    ]
+   },
+   "properties": {
+    "name": "EnGeRom",
+    "street": "Emil Holms Kanal",
+    "city": "København",
+    "zip": 1424,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee",
+    "tip": "studentercafe",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/8211607340"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5793688,
+     55.6786502
+    ]
+   },
+   "properties": {
+    "name": "Europa 1989",
+    "street": "Læderstræde",
+    "city": "København",
+    "zip": 1201,
+    "status": "open",
+    "hours": "Mo-Th 07:45-23:00; Fr-Sa 07:45-24:00; Su 09:00-22:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/279471447"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5807567,
+     55.6784181
+    ]
+   },
+   "properties": {
+    "name": "Ex-Libris",
+    "street": "Lille Kirkestræde",
+    "city": "København",
+    "zip": 1072,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/13043232287"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.592971,
+     55.6867011
+    ]
+   },
+   "properties": {
+    "name": "Format",
+    "street": "Bredgade",
+    "city": "København",
+    "zip": 1265,
+    "status": "open",
+    "hours": "Th-Su 10:00-16:00",
+    "tags": "coffee, regional",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/4005982994"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5295965,
+     55.7110605
+    ]
+   },
+   "properties": {
+    "name": "Goose Deli",
+    "street": "Tomsgårdsvej",
+    "city": "København",
+    "zip": 2400,
+    "status": "open",
+    "hours": "Th-Mo 09:00-16:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/13017363993"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5609168,
+     55.7012722
+    ]
+   },
+   "properties": {
+    "name": "HCØ Kantine",
+    "street": "Universitetsparken",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/8079511423"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.533331,
+     55.6937694
+    ]
+   },
+   "properties": {
+    "name": "Homeland Kitchen",
+    "street": "Nordre Fasanvej",
+    "city": "Frederiksberg",
+    "zip": 1959,
+    "status": "open",
+    "hours": "",
+    "tags": "coffee, vietnamese",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/9157832230"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.572207,
+     55.6820302
+    ]
+   },
+   "properties": {
+    "name": "Hygge Chi",
+    "street": "Fiolstræde",
+    "city": "København",
+    "zip": 1171,
+    "status": "open",
+    "hours": "Mo-Th 11:30-20:00; Fr,Sa 11:30-21:00; Su 12:30-19:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/9156241453"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5526474,
+     55.6691207
+    ]
+   },
+   "properties": {
+    "name": "Kaffe",
+    "street": "Istedgade",
+    "city": "København",
+    "zip": 1660,
+    "status": "open",
+    "hours": "Mo-Fr 08:00-22:00;Sa-Su 09:00-22:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/1300631580"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5736372,
+     55.6785929
+    ]
+   },
+   "properties": {
+    "name": "Konditori La Glace",
+    "street": "Skoubogade",
+    "city": "København",
+    "zip": 1158,
+    "status": "open",
+    "hours": "Mo-Fr 08:30-18:00; Sa 09:00-18:00; Su 10:00-18:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/898977596"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5808471,
+     55.7080772
+    ]
+   },
+   "properties": {
+    "name": "Kraftværket Café & Genbrug",
+    "street": "Vordingborggade",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "Tu,Th 10:00-16:00; Mo,We,Fr,Sa off",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/10712599862"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5807091,
+     55.7060804
+    ]
+   },
+   "properties": {
+    "name": "Laundromat Cafe",
+    "street": "Århusgade",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "Mo-Fr 08:00-23:00; Sa-Su 10:00-23:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/1141451336"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6083776,
+     55.6590627
+    ]
+   },
+   "properties": {
+    "name": "Mad & Kaffe Amager",
+    "street": "Tyrolsgade",
+    "city": "Sundbyerne",
+    "zip": 2300,
+    "status": "open",
+    "hours": "Mo-Sa 08:30-21:00; Su 08:30-20:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/4402401625"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5948815,
+     55.7095136
+    ]
+   },
+   "properties": {
+    "name": "Mazaco",
+    "street": "Stubkaj",
+    "city": "København",
+    "zip": 2150,
+    "status": "open",
+    "hours": "We-Sa 15:00-20:00",
+    "tags": "coffee",
+    "tip": "",
+    "marker": "☕",
+    "markerColor": "#C99A5B",
+    "osm": "node/12468469452"
+   }
+  }
+ ]
+}

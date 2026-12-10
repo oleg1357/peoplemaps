@@ -1,0 +1,216 @@
+{
+ "type": "FeatureCollection",
+ "name": "demo-late-night",
+ "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+ "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "source": "https://nominatim.openstreetmap.org",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5511858,
+     55.6929812
+    ]
+   },
+   "properties": {
+    "name": "Berlin Döner Kebab",
+    "street": "Nørrebrogade",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "Mo-Th 11:00-22:00, Fr,Sa 11:00-04:00, Su 11:00-22:00",
+    "tags": "open-late, kebab",
+    "tip": "",
+    "marker": "🌙",
+    "markerColor": "#FF8A3D",
+    "osm": "node/10773130505"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5473352,
+     55.6954671
+    ]
+   },
+   "properties": {
+    "name": "Fuldkorn Kebab",
+    "street": "Nørrebrogade",
+    "city": "København",
+    "zip": 2200,
+    "status": "open",
+    "hours": "Fr,Sa 11:00-05:00, Su-Th 11:00-01:00",
+    "tags": "open-late, kebab",
+    "tip": "",
+    "marker": "🌙",
+    "markerColor": "#FF8A3D",
+    "osm": "node/5938294835"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5500213,
+     55.6739223
+    ]
+   },
+   "properties": {
+    "name": "Hanzo",
+    "street": "Værnedamsvej",
+    "city": "København",
+    "zip": 1619,
+    "status": "open",
+    "hours": "Mo-Th 17:00-00:00; Fr 16:30-00:00; Sa-Su 12:30-00:00",
+    "tags": "open-late, asian",
+    "tip": "",
+    "marker": "🌙",
+    "markerColor": "#FF8A3D",
+    "osm": "node/5124453902"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6013361,
+     55.663708
+    ]
+   },
+   "properties": {
+    "name": "Lion Kebab",
+    "street": "Amagerbrogade",
+    "city": "København",
+    "zip": 1426,
+    "status": "open",
+    "hours": "Mo-Th 11:00-23:00, Fr,Sa 11:00-02:00, Su 14:00-23:00",
+    "tags": "open-late, kebab",
+    "tip": "",
+    "marker": "🌙",
+    "markerColor": "#FF8A3D",
+    "osm": "node/11146011935"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5776801,
+     55.7046219
+    ]
+   },
+   "properties": {
+    "name": "McDonald's",
+    "street": "Nøjsomhedsvej",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "Th-Su 00:00-24:00; Su-We 07:00-02:00",
+    "tags": "open-late, burger",
+    "tip": "",
+    "marker": "🌙",
+    "markerColor": "#FF8A3D",
+    "osm": "node/1629913378"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5445913,
+     55.6676849
+    ]
+   },
+   "properties": {
+    "name": "Pasha Kebab",
+    "street": "Enghave Plads",
+    "city": "København",
+    "zip": 1670,
+    "status": "open",
+    "hours": "Mo-Th 11:00-24:00, Fr 11:00-05:00, Sa 12:00-05:00, Su 12:00-24:00, Mo-Su 12:00-22:00",
+    "tags": "open-late, kebab, turkish",
+    "tip": "",
+    "marker": "🌙",
+    "markerColor": "#FF8A3D",
+    "osm": "node/674799788"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5324669,
+     55.6484525
+    ]
+   },
+   "properties": {
+    "name": "Rallys",
+    "street": "Mozartsvej",
+    "city": "København",
+    "zip": 2450,
+    "status": "open",
+    "hours": "Mo 09:00-18:00, Tu-Th 09:00-22:00, Fr,Sa 09:00-01:00, Su 09:00-18:00",
+    "tags": "open-late, sandwich",
+    "tip": "",
+    "marker": "🌙",
+    "markerColor": "#FF8A3D",
+    "osm": "node/4333065195"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.607869,
+     55.657823
+    ]
+   },
+   "properties": {
+    "name": "Silas Kebab",
+    "street": "Amagerbrogade",
+    "city": "Sundbyerne",
+    "zip": 2300,
+    "status": "open",
+    "hours": "Su-Th 10:00-24:00, Fr,Sa 10:00-03:00",
+    "tags": "open-late, kebab",
+    "tip": "",
+    "marker": "🌙",
+    "markerColor": "#FF8A3D",
+    "osm": "node/4394869436"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.606914,
+     55.6590589
+    ]
+   },
+   "properties": {
+    "name": "Spice Kebab & Pizza",
+    "street": "Amagerbrogade",
+    "city": "Sundbyerne",
+    "zip": 2300,
+    "status": "open",
+    "hours": "Mo-Fr 15:00-03:00; Sa 15:00-06:00",
+    "tags": "open-late, pizza, kebab",
+    "tip": "",
+    "marker": "🌙",
+    "markerColor": "#FF8A3D",
+    "osm": "node/5286761894"
+   }
+  }
+ ]
+}

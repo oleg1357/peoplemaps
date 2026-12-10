@@ -1,0 +1,929 @@
+{
+ "type": "FeatureCollection",
+ "name": "demo-parks",
+ "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+ "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "source": "https://nominatim.openstreetmap.org",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5031812,
+     55.6833433
+    ]
+   },
+   "properties": {
+    "name": "Park",
+    "street": "",
+    "city": "Frederiksberg",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/313811673"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5121271,
+     55.711468
+    ]
+   },
+   "properties": {
+    "name": "Park · Brønshøj",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/379450988"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5336756,
+     55.7135912
+    ]
+   },
+   "properties": {
+    "name": "Park · Bispebjerg",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/25690802"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5958234,
+     55.6702016
+    ]
+   },
+   "properties": {
+    "name": "Park · Amagerbro",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/362699773"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5944242,
+     55.6729745
+    ]
+   },
+   "properties": {
+    "name": "Park · Christianshavn",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/357197901"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5607676,
+     55.6559455
+    ]
+   },
+   "properties": {
+    "name": "Park · Kødbyen",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "relation/21730781"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5037188,
+     55.6438378
+    ]
+   },
+   "properties": {
+    "name": "Park · Valby",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/1570306693"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5562942,
+     55.6740742
+    ]
+   },
+   "properties": {
+    "name": "Park · Kødbyen",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/301886897"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5919509,
+     55.6814213
+    ]
+   },
+   "properties": {
+    "name": "Park · Indre By",
+    "street": "",
+    "city": "København",
+    "zip": 1250,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/103127672"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6177081,
+     55.6452297
+    ]
+   },
+   "properties": {
+    "name": "Park · Sundbyøster",
+    "street": "",
+    "city": "Sundbyerne",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/477950662"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5510523,
+     55.644367
+    ]
+   },
+   "properties": {
+    "name": "Park · Ørestad",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/603379993"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5178277,
+     55.6555491
+    ]
+   },
+   "properties": {
+    "name": "Park · Valby",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/1168938767"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.536178,
+     55.7078916
+    ]
+   },
+   "properties": {
+    "name": "Park · Bispebjerg",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/186677022"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5673563,
+     55.6574065
+    ]
+   },
+   "properties": {
+    "name": "Park · Kødbyen",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/1523519106"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5600674,
+     55.6944475
+    ]
+   },
+   "properties": {
+    "name": "Park · Nørrebro",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/307634855"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5629703,
+     55.6873375
+    ]
+   },
+   "properties": {
+    "name": "Park · Nørrebro",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "24/7",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/103272980"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6040541,
+     55.6424165
+    ]
+   },
+   "properties": {
+    "name": "Park · Sundbyvester",
+    "street": "",
+    "city": "Sundbyerne",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/122542425"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5899533,
+     55.6812654
+    ]
+   },
+   "properties": {
+    "name": "Park · Indre By",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/577792232"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5745403,
+     55.714513
+    ]
+   },
+   "properties": {
+    "name": "Park · Østerbro",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/30044566"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5853282,
+     55.6652752
+    ]
+   },
+   "properties": {
+    "name": "Park · Ballonparken",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/390674191"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6059411,
+     55.6824992
+    ]
+   },
+   "properties": {
+    "name": "Park · Amagerbro",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/468714410"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5415947,
+     55.6816815
+    ]
+   },
+   "properties": {
+    "name": "Æghaven",
+    "street": "",
+    "city": "Frederiksberg",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/1307486361"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5949834,
+     55.6834246
+    ]
+   },
+   "properties": {
+    "name": "Amaliehaven",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/155770924"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5614298,
+     55.7047463
+    ]
+   },
+   "properties": {
+    "name": "Baghaven",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/1558584258"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.587735,
+     55.679611
+    ]
+   },
+   "properties": {
+    "name": "Billedhuggerhaven",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/1559254143"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5233375,
+     55.6773102
+    ]
+   },
+   "properties": {
+    "name": "Bomhaven",
+    "street": "",
+    "city": "Frederiksberg",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/1520532257"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5207695,
+     55.6402904
+    ]
+   },
+   "properties": {
+    "name": "Børnenes Årtusindskiftehave",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/138248621"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5701211,
+     55.6742372
+    ]
+   },
+   "properties": {
+    "name": "Boulevardhaven",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/1250204481"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5083714,
+     55.7065577
+    ]
+   },
+   "properties": {
+    "name": "Brønshøjparken",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/312947886"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6002223,
+     55.6811726
+    ]
+   },
+   "properties": {
+    "name": "Cherry Grove",
+    "street": "",
+    "city": "København",
+    "zip": 1438,
+    "status": "open",
+    "hours": "",
+    "tags": "park",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "node/12269322561"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5206091,
+     55.6406471
+    ]
+   },
+   "properties": {
+    "name": "Dahliahaven",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/138248614"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5751611,
+     55.6874625
+    ]
+   },
+   "properties": {
+    "name": "Dansk Kvarter",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/1008683185"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5216169,
+     55.6412761
+    ]
+   },
+   "properties": {
+    "name": "Demonstrationshaven",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/138248620"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5202086,
+     55.6401392
+    ]
+   },
+   "properties": {
+    "name": "Den Dynamiske Staudehave",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/138248615"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.52127,
+     55.6416426
+    ]
+   },
+   "properties": {
+    "name": "Den Islamiske Have",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/138248613"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5218815,
+     55.6418928
+    ]
+   },
+   "properties": {
+    "name": "Den Stedsegrønne Skulpturhave",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/442696684"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5410172,
+     55.6804181
+    ]
+   },
+   "properties": {
+    "name": "Etnobotanisk have",
+    "street": "",
+    "city": "Frederiksberg",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/1347305639"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5763188,
+     55.6628761
+    ]
+   },
+   "properties": {
+    "name": "Fællesskabet Kigkurren",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/308986103"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5619385,
+     55.7045499
+    ]
+   },
+   "properties": {
+    "name": "Forhaven",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/1558584257"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5206936,
+     55.642556
+    ]
+   },
+   "properties": {
+    "name": "Frugthaven",
+    "street": "",
+    "city": "København",
+    "zip": 0,
+    "status": "open",
+    "hours": "",
+    "tags": "garden",
+    "tip": "",
+    "marker": "🌳",
+    "markerColor": "#4BB0E8",
+    "osm": "way/138248610"
+   }
+  }
+ ]
+}

@@ -1,0 +1,216 @@
+{
+ "type": "FeatureCollection",
+ "name": "demo-streetfood",
+ "attribution": "© OpenStreetMap contributors, ODbL 1.0",
+ "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "source": "https://nominatim.openstreetmap.org",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5972626,
+     55.6776804
+    ]
+   },
+   "properties": {
+    "name": "Broens Gadekøkken",
+    "street": "Strandgade",
+    "city": "København",
+    "zip": 1428,
+    "status": "open",
+    "hours": "",
+    "tags": "food-hall",
+    "tip": "",
+    "marker": "🌭",
+    "markerColor": "#F0AD00",
+    "osm": "way/1184412648"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6089736,
+     55.6935716
+    ]
+   },
+   "properties": {
+    "name": "Copenhagen Street Food - Reffen",
+    "street": "Refshalevej",
+    "city": "København",
+    "zip": 1432,
+    "status": "open",
+    "hours": "Mo-Su 11:00-21:00",
+    "tags": "food-hall",
+    "tip": "",
+    "marker": "🌭",
+    "markerColor": "#F0AD00",
+    "osm": "way/587850942"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.6087554,
+     55.693544
+    ]
+   },
+   "properties": {
+    "name": "Gosht",
+    "street": "Refshalevej",
+    "city": "København",
+    "zip": 1432,
+    "status": "open",
+    "hours": "",
+    "tags": "market",
+    "tip": "",
+    "marker": "🌭",
+    "markerColor": "#F0AD00",
+    "osm": "node/9934564009"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5798866,
+     55.6783959
+    ]
+   },
+   "properties": {
+    "name": "Højbro Plads Julemarked",
+    "street": "Højbro Plads",
+    "city": "København",
+    "zip": 1200,
+    "status": "open",
+    "hours": "",
+    "tags": "market",
+    "tip": "",
+    "marker": "🌭",
+    "markerColor": "#F0AD00",
+    "osm": "node/8124949022"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5768087,
+     55.6986579
+    ]
+   },
+   "properties": {
+    "name": "Loppemarked i Remisen",
+    "street": "Øster Allé",
+    "city": "København",
+    "zip": 2100,
+    "status": "open",
+    "hours": "Sa-Su 10:00-16:00",
+    "tags": "market",
+    "tip": "",
+    "marker": "🌭",
+    "markerColor": "#F0AD00",
+    "osm": "node/6970875485"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5377789,
+     55.701818
+    ]
+   },
+   "properties": {
+    "name": "Nørrebro Street Food",
+    "street": "Lygten",
+    "city": "København",
+    "zip": 2400,
+    "status": "open",
+    "hours": "",
+    "tags": "food-hall",
+    "tip": "",
+    "marker": "🌭",
+    "markerColor": "#F0AD00",
+    "osm": "way/1185663403"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.60978,
+     55.6931675
+    ]
+   },
+   "properties": {
+    "name": "Reffen",
+    "street": "Refshalevej",
+    "city": "København",
+    "zip": 1432,
+    "status": "open",
+    "hours": "",
+    "tags": "market",
+    "tip": "",
+    "marker": "🌭",
+    "markerColor": "#F0AD00",
+    "osm": "node/5632388880"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5695512,
+     55.6838669
+    ]
+   },
+   "properties": {
+    "name": "Torvehallerne",
+    "street": "Frederiksborggade",
+    "city": "København",
+    "zip": 1360,
+    "status": "open",
+    "hours": "Mo-Th 10:00-19:00; Fr 10:00-20:00; Sa 10:00-18:00; Su 11:00-17:00",
+    "tags": "market",
+    "tip": "",
+    "marker": "🌭",
+    "markerColor": "#F0AD00",
+    "osm": "way/77037963"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     12.5139355,
+     55.6659887
+    ]
+   },
+   "properties": {
+    "name": "Valby Tingsted",
+    "street": "Valby Langgade",
+    "city": "København",
+    "zip": 2500,
+    "status": "open",
+    "hours": "Tu 14:00-17:00; Sa 10:00-13:00",
+    "tags": "market",
+    "tip": "",
+    "marker": "🌭",
+    "markerColor": "#F0AD00",
+    "osm": "node/1914274676"
+   }
+  }
+ ]
+}
