@@ -67,3 +67,10 @@ export function sanitizeMarkerEmoji(emoji?: string | null): string | null {
   if (!emoji) return null;
   return MARKER_PRESETS.some((m) => m.emoji === emoji) ? emoji : null;
 }
+
+// The wrapper class of a marker's icon. The selected pin (the spot whose
+// details are open) has its own class, so the styles can ring it. Kept pure:
+// lib/markers.ts builds the Leaflet icon, this needs no DOM.
+export function markerWrapClassName(selected = false): string {
+  return selected ? "pm-marker-wrap selected" : "pm-marker-wrap";
+}

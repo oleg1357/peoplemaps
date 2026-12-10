@@ -29,7 +29,9 @@ test("Escape closes the spot panel and hands focus back to the map", async ({
 
   const panel = page.locator("#details");
   await expect(panel).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Close" })).toBeFocused();
+  await expect(
+    panel.getByRole("button", { name: "Close", exact: true })
+  ).toBeFocused();
 
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);

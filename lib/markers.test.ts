@@ -5,6 +5,7 @@ import {
   MARKER_PRESETS,
   getMarkerColor,
   hasValidColor,
+  markerWrapClassName,
   resolveMarker,
   sanitizeMarkerEmoji,
 } from "./markers-data";
@@ -54,5 +55,13 @@ describe("MARKER_COLORS", () => {
     expect(MARKER_COLORS.length).toBeGreaterThan(3);
     expect(new Set(MARKER_COLORS).size).toBe(MARKER_COLORS.length);
     for (const c of MARKER_COLORS) expect(hasValidColor(c)).toBe(true);
+  });
+});
+
+describe("markerWrapClassName", () => {
+  it("gives the selected pin its own class", () => {
+    expect(markerWrapClassName()).toBe("pm-marker-wrap");
+    expect(markerWrapClassName(false)).toBe("pm-marker-wrap");
+    expect(markerWrapClassName(true)).toBe("pm-marker-wrap selected");
   });
 });

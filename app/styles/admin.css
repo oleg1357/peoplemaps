@@ -239,6 +239,13 @@
   border: none;
 }
 
+/* The spot whose details are open: a brand-green ring, so the panel can be
+   matched to the marker it belongs to after the map flew there. */
+.pm-marker-wrap.selected .pm-marker {
+  border-color: var(--green-dark);
+  box-shadow: 0 0 0 4px rgba(97, 198, 122, 0.4), 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+
 /* Marker picker */
 .marker-picker {
   display: flex;

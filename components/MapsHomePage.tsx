@@ -138,11 +138,17 @@ function RouteArrows({
 }
 
 const markerIconCache = new Map<string, L.Icon | L.DivIcon>();
-function spotIconFor(emoji: string, color: string): L.Icon | L.DivIcon {
-  const key = `${emoji}:${color}`;
+function spotIconFor(
+  emoji: string,
+  color: string,
+  selected = false
+): L.Icon | L.DivIcon {
+  // A selected pin is its own cached icon, so Leaflet swaps the element only
+  // when a spot is opened or closed (and never on every render).
+  const key = `${emoji}:${color}:${selected ? "on" : "off"}`;
   let icon = markerIconCache.get(key);
   if (!icon) {
-    icon = makeMarkerDivIcon(emoji, color);
+    icon = makeMarkerDivIcon(emoji, color, 38, selected);
     markerIconCache.set(key, icon);
   }
   return icon;
@@ -175,6 +181,32 @@ function ViewWatcher({
       map.off("moveend", report);
     };
   }, [map, onMove]);
+  return null;
+}
+
+// "Show every spot": fit the map to those points, leaving the detail panel's
+// width out of the fitted area (read through a ref, so opening a spot after
+// fitting does not fit again).
+function FitBounds({
+  points,
+  panelOpen,
+}: {
+  points: [number, number][] | null;
+  panelOpen: boolean;
+}) {
+  const map = useMap();
+  const panelRef = useRef(panelOpen);
+  useEffect(() => {
+    panelRef.current = panelOpen;
+  }, [panelOpen]);
+  useEffect(() => {
+    if (!points || points.length === 0) return;
+    map.fitBounds(points, {
+      paddingTopLeft: [48, 48],
+      paddingBottomRight: [panelRef.current ? 412 : 48, 48],
+      maxZoom: 16,
+    });
+  }, [points, map]);
   return null;
 }
 
@@ -267,6 +299,9 @@ export function MapsHomePage({
     initialCenter ?? (baseCenter ? [baseCenter.lat, baseCenter.lng] : CENTER)
   );
   const [mapZoom, setMapZoom] = useState(initialZoom ?? (baseZoom ?? ZOOM));
+  // "Show every spot": set to the spots' positions on each click, so the map
+  // fits them (a new array every time, so a second click fits again).
+  const [fitRequest, setFitRequest] = useState<[number, number][] | null>(null);
   const onMapMove = useCallback((c: [number, number], z: number) => {
     setMapCenter(c);
     setMapZoom(z);
@@ -752,6 +787,26 @@ export function MapsHomePage({
     },
     [openSpot]
   );
+
+  // A spot the search or the filters hide takes its panel with it: leaving
+  // the panel open would describe a marker that is no longer on the map.
+  useEffect(() => {
+    if (!selected?._id) return;
+    if (visibleSpots.some((s) => s._id === selected._id)) return;
+    setSelected(null);
+  }, [selected, visibleSpots]);
+
+  // The search field's Enter key: open the first spot the search matches.
+  const openFirstMatch = useCallback(() => {
+    const first = visibleSpots[0];
+    if (first) openSpot(first);
+  }, [visibleSpots, openSpot]);
+
+  // "Show every spot": frame the spots the search and filters leave on the
+  // map, so a filtered list or a far-away spot is one click away.
+  const fitAllSpots = useCallback(() => {
+    setFitRequest(visibleSpots.map((s) => [s.lat, s.lng] as [number, number]));
+  }, [visibleSpots]);
 
   // Deep-link: `?spot=<id>` opens + flies to that spot once its data loads.
   // (Spots arrive asynchronously, so wait until the target exists in the list.)
@@ -1914,6 +1969,10 @@ export function MapsHomePage({
       <MapToolbar
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
+        matchCount={q ? visibleSpots.length : 0}
+        onOpenFirstMatch={openFirstMatch}
+        onFitAll={fitAllSpots}
+        fitDisabled={visibleSpots.length === 0}
         layersOpen={layersOpen}
         onToggleLayers={() => setLayersOpen((v) => !v)}
         mapStyle={mapStyle}
@@ -2243,7 +2302,8 @@ export function MapsHomePage({
                   position={[s.lat, s.lng]}
                   icon={spotIconFor(
                     base.emoji,
-                    s.markerColor ?? base.color ?? activeMap?.defaultMarkerColor ?? DEFAULT_MARKER.color
+                    s.markerColor ?? base.color ?? activeMap?.defaultMarkerColor ?? DEFAULT_MARKER.color,
+                    selected?._id === s._id
                   )}
                   eventHandlers={{ click: (e) => openSpotFromMarker(s, e) }}
                 >
@@ -2273,7 +2333,8 @@ export function MapsHomePage({
                 position={[s.lat, s.lng]}
                 icon={spotIconFor(
                   base.emoji,
-                  s.markerColor ?? base.color ?? activeMap?.defaultMarkerColor ?? DEFAULT_MARKER.color
+                  s.markerColor ?? base.color ?? activeMap?.defaultMarkerColor ?? DEFAULT_MARKER.color,
+                  selected?._id === s._id
                 )}
                 eventHandlers={{ click: (e) => openSpotFromMarker(s, e) }}
               >
@@ -2458,6 +2519,7 @@ export function MapsHomePage({
           <Marker position={userLocation} icon={userIcon} />
         )}
         <ViewWatcher onMove={onMapMove} />
+        <FitBounds points={fitRequest} panelOpen={!!selected} />
         <SpotsInView
           truncated={mapData.spotsTruncated === true}
           onView={loadSpotsInView}

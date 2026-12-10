@@ -1661,6 +1661,29 @@
   color: var(--muted);
 }
 
+/* Search match count, in the field: 0 turns it into a quiet "nothing
+   matches" chip instead of leaving an empty map without an answer. */
+.map-search-count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(97, 198, 122, 0.16);
+  color: var(--green-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.map-search-count.empty {
+  background: var(--chip);
+  color: var(--muted);
+}
+
 .map-search input::-webkit-search-cancel-button {
   cursor: pointer;
 }
@@ -1690,6 +1713,18 @@
   cursor: pointer;
   transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease),
     color var(--dur) var(--ease);
+}
+
+/* A control with nothing to act on (e.g. "show every spot" with no spots
+   on the map) stays visible but reads as unavailable. */
+.map-ctrl-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.map-ctrl-btn:disabled:hover {
+  background: var(--surface);
+  border-color: var(--border);
 }
 
 .map-ctrl-btn svg {

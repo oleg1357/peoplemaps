@@ -353,3 +353,23 @@ export function IconGoogle({ size = 16 }: { size?: number | string }) {
     </svg>
   );
 }
+
+export function IconFit({ size = 20, color = "currentColor" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width={size}
+      height={size}
+      fill="none"
+      stroke={color}
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3 7.5V3h4.5" />
+      <path d="M17 7.5V3h-4.5" />
+      <path d="M3 12.5V17h4.5" />
+      <path d="M17 12.5V17h-4.5" />
+    </svg>
+  );
+}

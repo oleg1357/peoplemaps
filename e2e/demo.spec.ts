@@ -21,9 +21,15 @@ test("the demo account signs in and reads its notifications", async ({ page }) =
   const bell = page.getByRole("button", { name: "Notifications, 1 unread" });
   await expect(bell).toBeVisible();
   await bell.click();
-  await expect(page.getByText(/Nørrebro discount strip/)).toBeVisible();
+  const panel = page.locator("#notifications-panel");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText(/Nørrebro discount strip/)).toBeVisible();
 
-  await page.getByRole("button", { name: "Mark all read" }).click();
+  // Opening the panel refetches the list; give that update time to land so
+  // the button is not detached between the click's press and release.
+  await expect(panel.getByRole("button", { name: "Mark all read" })).toBeVisible();
+  await page.waitForTimeout(400);
+  await panel.getByRole("button", { name: "Mark all read" }).click();
   await expect(
     page.getByRole("button", { name: "Notifications", exact: true })
   ).toBeVisible();

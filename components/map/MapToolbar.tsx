@@ -2,11 +2,23 @@
 
 import { MAP_STYLES } from "@/lib/tiles";
 import type { MapStyle } from "@/lib/tiles";
-import { IconLink, IconMapMarker, IconLayers, IconSearch } from "../icons";
+import {
+  IconFit,
+  IconLink,
+  IconMapMarker,
+  IconLayers,
+  IconSearch,
+} from "../icons";
 
 interface MapToolbarProps {
   searchQuery: string;
   setSearchQuery: (v: string) => void;
+  // How many spots the search matches, and its Enter shortcut (open the first).
+  matchCount: number;
+  onOpenFirstMatch: () => void;
+  // "Show every spot": fit the map to the spots the filters leave on it.
+  onFitAll: () => void;
+  fitDisabled: boolean;
   layersOpen: boolean;
   onToggleLayers: () => void;
   mapStyle: MapStyle;
@@ -22,6 +34,10 @@ interface MapToolbarProps {
 export function MapToolbar({
   searchQuery,
   setSearchQuery,
+  matchCount,
+  onOpenFirstMatch,
+  onFitAll,
+  fitDisabled,
   layersOpen,
   onToggleLayers,
   mapStyle,
@@ -32,7 +48,14 @@ export function MapToolbar({
 }: MapToolbarProps) {
   return (
     <div id="map-controls">
-      <label className="map-search">
+      <label
+        className="map-search"
+        title={
+          searchQuery.trim() && matchCount > 0
+            ? "Press Enter to open the first match"
+            : undefined
+        }
+      >
         <IconSearch size={15} />
         <input
           id="map-search"
@@ -40,9 +63,29 @@ export function MapToolbar({
           placeholder="Search spots…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            onOpenFirstMatch();
+          }}
           aria-label="Search spots"
         />
+        {searchQuery.trim() && (
+          <span
+            className={`map-search-count ${matchCount === 0 ? "empty" : ""}`}
+            aria-hidden="true"
+          >
+            {matchCount}
+          </span>
+        )}
       </label>
+      {searchQuery.trim() && (
+        <div className="sr-only" role="status">
+          {matchCount === 0
+            ? "No spots match the search"
+            : `${matchCount} ${matchCount === 1 ? "spot matches" : "spots match"}`}
+        </div>
+      )}
       <div className="map-ctrl-row">
         <button
           type="button"
@@ -52,6 +95,16 @@ export function MapToolbar({
           aria-pressed={layersOpen}
         >
           <IconLayers size={15} /> Layers
+        </button>
+        <button
+          type="button"
+          className="map-ctrl-btn icon"
+          onClick={onFitAll}
+          disabled={fitDisabled}
+          title="Show every spot"
+          aria-label="Show every spot"
+        >
+          <IconFit size={16} />
         </button>
         <select
           id="map-style-select"

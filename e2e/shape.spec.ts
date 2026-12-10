@@ -7,21 +7,31 @@ test("a zone opens from the Layers list, can be renamed, and closes with Escape"
   page,
 }) => {
   await signIn(page);
-  await page.goto("/map?map=demo-coffee");
+  await page.goto("/map?map=demo-cph-groceries");
 
   await page.getByRole("button", { name: "Layers", exact: true }).click();
-  await page.getByRole("button", { name: /Accent zone/ }).click();
+  // The seeded circle zone (its radius is set), not one drawn by hand.
+  const opener = page.getByRole("button", { name: /Nørrebro discount strip/ });
+  await opener.click();
 
   const panel = page.locator("#shape-details");
-  await expect(panel.getByRole("heading", { name: "Accent zone" })).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Close" })).toBeFocused();
+  await expect(
+    panel.getByRole("heading", { name: "Nørrebro discount strip" })
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Close", exact: true })
+  ).toBeFocused();
 
-  await panel.getByLabel("Name", { exact: true }).fill("Accent zone renamed");
+  await panel.getByLabel("Name", { exact: true }).fill("Discount strip renamed");
   await panel.getByRole("button", { name: "Save changes" }).click();
   await expect(
-    panel.getByRole("heading", { name: "Accent zone renamed" })
+    panel.getByRole("heading", { name: "Discount strip renamed" })
   ).toBeVisible();
 
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
+  // Focus goes back to the row that opened the panel.
+  await expect(
+    page.getByRole("button", { name: /Discount strip renamed/ })
+  ).toBeFocused();
 });
