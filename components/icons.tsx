@@ -373,3 +373,22 @@ export function IconFit({ size = 20, color = "currentColor" }: IconProps) {
     </svg>
   );
 }
+
+export function IconDirections({ size = 20, color = "currentColor" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width={size}
+      height={size}
+      fill="none"
+      stroke={color}
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="4.6" cy="15.4" r="2.1" />
+      <path d="M6.4 13.9c1.4-1.5 2.6-3.5 4.3-4.6a3 3 0 0 1 1.7-.5h1.4" />
+      <path d="M12.2 6.4 14.9 8.8l-2.7 2.4" />
+    </svg>
+  );
+}

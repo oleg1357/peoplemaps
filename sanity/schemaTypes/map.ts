@@ -506,6 +506,22 @@ export const map = defineType({
       initialValue: "metric",
     }),
     defineField({
+      name: "routeProfile",
+      title: "Directions profile",
+      description:
+        "The profile the directions tool starts with: roads for a car, footpaths or cycleways.",
+      type: "string",
+      options: {
+        list: [
+          { title: "Driving", value: "driving" },
+          { title: "Walking", value: "walking" },
+          { title: "Cycling", value: "cycling" },
+        ],
+        layout: "radio",
+      },
+      initialValue: "driving",
+    }),
+    defineField({
       name: "showScale",
       title: "Show a scale bar",
       description: "A small scale under the zoom buttons, in the map's units.",

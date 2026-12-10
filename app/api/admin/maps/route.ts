@@ -217,6 +217,11 @@ export async function POST(req: Request) {
   const showZoomControl = toBool(body.showZoomControl) !== false;
   const showScale = toBool(body.showScale);
   const units = body.units === "imperial" ? "imperial" : "metric";
+  const routeProfile = ["driving", "walking", "cycling"].includes(
+    String(body.routeProfile)
+  )
+    ? String(body.routeProfile)
+    : "driving";
   const showFilters = toBool(body.showFilters) !== false;
   const showRail = toBool(body.showRail) !== false;
   const allowStatusUpdates = toBool(body.allowStatusUpdates) !== false;
@@ -277,6 +282,7 @@ export async function POST(req: Request) {
       showZoomControl,
       showScale,
       units,
+      routeProfile,
       showFilters,
       showRail,
       allowStatusUpdates,
@@ -599,6 +605,16 @@ export async function PATCH(req: Request) {
     "allowReports",
   ] as const) {
     if (input[key] !== undefined) patch[key] = toBool(input[key]);
+  }
+  if (input.routeProfile !== undefined) {
+    if (
+      input.routeProfile !== null &&
+      !["driving", "walking", "cycling"].includes(String(input.routeProfile))
+    ) {
+      return json({ error: "Invalid directions profile." }, { status: 400 });
+    }
+    patch.routeProfile =
+      input.routeProfile === null ? null : String(input.routeProfile);
   }
   if (input.units !== undefined) {
     if (input.units !== null && !["metric", "imperial"].includes(String(input.units))) {

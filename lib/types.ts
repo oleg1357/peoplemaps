@@ -221,6 +221,8 @@ export interface MapDocument {
   showZoomControl?: boolean | null;
   showScale?: boolean | null;
   units?: "metric" | "imperial" | null;
+  // The profile the directions tool starts with (drive / walk / cycle).
+  routeProfile?: "driving" | "walking" | "cycling" | null;
   showFilters?: boolean | null;
   showRail?: boolean | null;
   // Visitor actions: may visitors change a spot's status, or report a spot?

@@ -71,6 +71,11 @@ import type {
 import type { MapCapability, MapRoleType } from "@/lib/roles";
 import { countParsed, parseGeoJson } from "./import";
 import { FREE_PRIVATE_MAP_LIMIT, FREE_PUBLIC_MAP_LIMIT } from "./plan";
+import {
+  fetchRoadRoute as fetchRoadRouteDirect,
+  type RoadRoute,
+  type RouteProfileName,
+} from "./routing";
 
 // True when the backend (Mongo + Sanity) is wired. Uses public env flags so the
 // client bundle can decide which experience to render. The API route handlers
@@ -571,6 +576,7 @@ export interface CreateMapInput {
   showZoomControl?: boolean | null;
   showScale?: boolean | null;
   units?: "metric" | "imperial" | null;
+  routeProfile?: "driving" | "walking" | "cycling" | null;
   showFilters?: boolean | null;
   showRail?: boolean | null;
   allowStatusUpdates?: boolean | null;
@@ -1207,4 +1213,23 @@ export async function unbanUser(mapId: string, userId: string): Promise<void> {
 export async function fetchProfile(): Promise<ProfileData> {
   if (!backendLive) return demoFetchProfile();
   return req<ProfileData>("/api/me");
+}
+
+// ---- Directions (automatic road routes) ----
+// The app proxies the public OSRM routing service (same origin, no CORS); when
+// that is unavailable (a statically hosted demo), OSRM is asked directly.
+export async function fetchRoadRoute(
+  from: [number, number],
+  to: [number, number],
+  profile: RouteProfileName,
+  signal?: AbortSignal
+): Promise<RoadRoute> {
+  try {
+    return await req<RoadRoute>("/api/route", {
+      method: "POST",
+      body: JSON.stringify({ from, to, profile }),
+    });
+  } catch {
+    return fetchRoadRouteDirect(from, to, profile, signal);
+  }
 }

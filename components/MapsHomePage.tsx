@@ -35,8 +35,11 @@ import {
   simplifyPath,
   overlappingZones,
 } from "@/lib/geo";
+import { formatDuration, routeProfileLabel } from "@/lib/routing";
+import type { RoadRoute, RouteProfileName } from "@/lib/routing";
 import {
   addReview,
+  fetchRoadRoute,
   updateReview,
   deleteReview,
   setStatus,
@@ -82,6 +85,7 @@ import {
   IconRuler,
   IconPolygon,
   IconPolyline,
+  IconDirections,
   IconX,
 } from "./icons";
 import { SpotDetailPanel, type SpotDetailBundle } from "./map/SpotDetailPanel";
@@ -93,6 +97,7 @@ import { HeatOverlay } from "./map/HeatOverlay";
 import { AddSpotForm } from "./map/AddSpotForm";
 import { DrawForm, type DrawKind } from "./map/DrawForm";
 import { ShapePanel } from "./map/ShapePanel";
+import { DirectionsCard } from "./map/DirectionsCard";
 
 // A rotated triangle at each route segment's midpoint, so the line shows which
 // way it runs. Purely decorative: markers ignore clicks.
@@ -510,6 +515,25 @@ export function MapsHomePage({
   const [measureUndo, setMeasureUndo] = useState<[number, number][][]>([]);
   const [measureRedo, setMeasureRedo] = useState<[number, number][][]>([]);
   const [measureUnits, setMeasureUnits] = useState<"metric" | "imperial">("metric");
+  // Directions: an automatic road route between two points (or two spots).
+  const [dir, setDir] = useState<{
+    mode: boolean;
+    from: [number, number] | null;
+    to: [number, number] | null;
+    fromLabel: string | null;
+    toLabel: string | null;
+    profile: RouteProfileName;
+  }>({
+    mode: false,
+    from: null,
+    to: null,
+    fromLabel: null,
+    toLabel: null,
+    profile: "driving",
+  });
+  const [dirRoute, setDirRoute] = useState<RoadRoute | null>(null);
+  const [dirLoading, setDirLoading] = useState(false);
+  const [dirError, setDirError] = useState("");
   const [measureHover, setMeasureHover] = useState<[number, number] | null>(null);
   // Tag & rating filters (public map). Tag filter selects spots carrying a tag;
   // rating filter shows only spots meeting a minimum average review score.
@@ -921,14 +945,142 @@ export function MapsHomePage({
   // Clicking a Leaflet marker doesn't focus its icon, which would leave the
   // spot panel nothing to hand focus back to when it closes: focus the marker
   // first, then open the panel.
+  // Directions: pick A, then B (a point on the map or a spot). A third pick
+  // starts a new pair from A, and the road route follows automatically.
+  const pointLabel = (p: [number, number]) =>
+    `${p[0].toFixed(4)}, ${p[1].toFixed(4)}`;
+
+  const setDirEndpoint = useCallback(
+    (point: [number, number], label: string) => {
+      setDirError("");
+      setDirRoute(null);
+      setDir((d) => {
+        if (!d.from || d.to) {
+          return { ...d, from: point, fromLabel: label, to: null, toLabel: null };
+        }
+        return { ...d, to: point, toLabel: label };
+      });
+    },
+    []
+  );
+
   const openSpotFromMarker = useCallback(
     (spot: Spot, e: L.LeafletMouseEvent) => {
       const el = e.target.getElement?.() as HTMLElement | undefined;
       el?.focus?.();
+      if (dir.mode) {
+        // Directions: a spot is an endpoint, not a panel to open.
+        setDirEndpoint([spot.lat, spot.lng], spot.name);
+        return;
+      }
       openSpot(spot);
     },
-    [openSpot]
+    [openSpot, dir.mode, setDirEndpoint]
   );
+
+  const startDirections = () => {
+    // One mode at a time: directions replace adding, drawing and measuring.
+    cancelDraw();
+    cancelMeasure();
+    setAdding(false);
+    setDraft(null);
+    setSelected(null);
+    setShapeSelected(null);
+    setShapeDraft(null);
+    setDirError("");
+    setDirRoute(null);
+    setDir((d) => ({
+      ...d,
+      mode: !d.mode,
+      from: null,
+      to: null,
+      fromLabel: null,
+      toLabel: null,
+    }));
+  };
+
+  const handleDirectionPlace = (p: [number, number]) => {
+    setDirEndpoint(p, pointLabel(p));
+  };
+
+  const saveDirections = async () => {
+    if (!activeMap || !dirRoute || !dir.from || !dir.to) return;
+    if (!canContribute) {
+      setDirError("You must be signed in to save a route.");
+      return;
+    }
+    const points = simplifyPath(dedupePoints(dirRoute.points), 1.5);
+    if (points.length < 2) {
+      setDirError("There is no road route between those points.");
+      return;
+    }
+    const name = (
+      [dir.fromLabel, dir.toLabel].filter(Boolean).join(" → ") || "Directions"
+    ).slice(0, 100);
+    try {
+      const res = await addRoute({
+        mapId: activeMap._id,
+        name,
+        points,
+        color: activeMap.accentColor ?? DEFAULT_MARKER.color,
+        description: `${formatDistance(dirRoute.distance, mapUnits)} · ${formatDuration(dirRoute.duration)} — by ${routeProfileLabel(dir.profile)}.`,
+        createdBy: userId ?? null,
+      });
+      setDir((d) => ({
+        ...d,
+        mode: false,
+        from: null,
+        to: null,
+        fromLabel: null,
+        toLabel: null,
+      }));
+      setDirRoute(null);
+      if (res?.route) openShape("route", res.route);
+    } catch (err) {
+      setDirError(err instanceof Error ? err.message : "Could not save the route.");
+    }
+  };
+
+  // A new map (or a new default) sets the directions profile.
+  useEffect(() => {
+    setDir((d) => ({
+      ...d,
+      profile:
+        activeMap?.routeProfile === "walking" ||
+        activeMap?.routeProfile === "cycling"
+          ? activeMap.routeProfile
+          : "driving",
+    }));
+  }, [activeMap?._id, activeMap?.routeProfile]);
+
+  // Both endpoints set: ask the public OSRM server for the road route.
+  useEffect(() => {
+    if (!dir.mode || !dir.from || !dir.to) {
+      setDirRoute(null);
+      if (!dir.from || !dir.to) setDirError("");
+      return;
+    }
+    const controller = new AbortController();
+    setDirLoading(true);
+    setDirError("");
+    fetchRoadRoute(dir.from, dir.to, dir.profile, controller.signal)
+      .then((route) => {
+        if (!controller.signal.aborted) setDirRoute(route);
+      })
+      .catch((err: unknown) => {
+        if (controller.signal.aborted) return;
+        setDirRoute(null);
+        setDirError(
+          err instanceof Error
+            ? err.message
+            : "There is no road route between those points."
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setDirLoading(false);
+      });
+    return () => controller.abort();
+  }, [dir.mode, dir.from, dir.to, dir.profile]);
 
   // A map can open framed on its spots instead of at the base center + zoom.
   // Once per map: panning afterwards must not snap back to the frame.
@@ -1194,6 +1346,7 @@ export function MapsHomePage({
   // Start drawing a zone (polygon), a route, or a circle (centre + radius).
   // `editing` redraws an existing shape: its geometry is replaced on save.
   const startDraw = (mode: DrawKind, editing?: { id: string }) => {
+    setDir((d) => (d.mode ? { ...d, mode: false } : d));
     // Gate by the map's drawing permission + freeze state.
     if (!canStartDraw) {
       setAddError(
@@ -1323,6 +1476,7 @@ export function MapsHomePage({
   // ---- Measurement mode ----
 
   const startMeasure = (mode: "distance" | "area") => {
+    setDir((d) => (d.mode ? { ...d, mode: false } : d));
     // Measuring is mutually exclusive with drawing and spot-adding.
     setAdding(false);
     setDraft(null);
@@ -1992,6 +2146,24 @@ export function MapsHomePage({
           </button>
 
           <button
+            id="directions-fab"
+            type="button"
+            className={`rail-btn ${dir.mode ? "cancel" : ""}`}
+            onClick={startDirections}
+            title="Automatic road directions between two points"
+            aria-label={dir.mode ? "Cancel directions" : "Directions"}
+          >
+            {dir.mode ? (
+              <IconX size={15} />
+            ) : (
+              <IconDirections size={15} />
+            )}
+            <span className="rail-btn-label">
+              {dir.mode ? "Cancel" : "Directions"}
+            </span>
+          </button>
+
+          <button
             id="add-route-fab"
             type="button"
             className={`rail-btn ${drawMode === "route" ? "cancel" : ""}`}
@@ -2058,6 +2230,7 @@ export function MapsHomePage({
             setAddError("");
             cancelDraw();
             cancelMeasure();
+            setDir((d) => (d.mode ? { ...d, mode: false } : d));
             if (mapFrozen) {
               setAddError("Submissions are frozen for this map.");
               return;
@@ -2311,6 +2484,49 @@ export function MapsHomePage({
         )}
         {measureMode && (
           <MapClickHandler onPlace={handleMeasurePlace} />
+        )}
+        {dir.mode && <MapClickHandler onPlace={handleDirectionPlace} />}
+        {dir.mode && dir.from && (
+          <CircleMarker
+            center={dir.from}
+            radius={7}
+            pathOptions={{
+              color: "#ffffff",
+              weight: 3,
+              fillColor: activeMap?.accentColor ?? DEFAULT_MARKER.color,
+              fillOpacity: 1,
+            }}
+          >
+            <Tooltip permanent direction="top" offset={[0, -8]} className="route-length-tip">
+              A
+            </Tooltip>
+          </CircleMarker>
+        )}
+        {dir.mode && dir.to && (
+          <CircleMarker
+            center={dir.to}
+            radius={7}
+            pathOptions={{
+              color: "#ffffff",
+              weight: 3,
+              fillColor: activeMap?.accentColor ?? DEFAULT_MARKER.color,
+              fillOpacity: 1,
+            }}
+          >
+            <Tooltip permanent direction="top" offset={[0, -8]} className="route-length-tip">
+              B
+            </Tooltip>
+          </CircleMarker>
+        )}
+        {dir.mode && dirRoute && (
+          <Polyline
+            positions={dirRoute.points}
+            pathOptions={{
+              color: activeMap?.accentColor ?? DEFAULT_MARKER.color,
+              weight: 4,
+              opacity: 0.85,
+            }}
+          />
         )}
         {/* Zones: filled polygons or radius circles. Clicking one opens its
             details, where its creator (or a moderator) can edit or redraw it. */}
@@ -2686,6 +2902,39 @@ export function MapsHomePage({
             max={choroplethRange.max}
             ramp={choroplethRamp}
             footnote={`${chloroplethValued.length} zone${chloroplethValued.length === 1 ? "" : "s"} with data`}
+          />
+        </div>
+      )}
+
+      {dir.mode && (
+        <div className="measure-card-wrap">
+          <DirectionsCard
+            profile={dir.profile}
+            setProfile={(profile) => setDir((d) => ({ ...d, profile }))}
+            fromLabel={dir.fromLabel}
+            toLabel={dir.toLabel}
+            route={dirRoute}
+            loading={dirLoading}
+            error={dirError}
+            canSave={!!dirRoute && canContribute}
+            units={mapUnits}
+            onSave={saveDirections}
+            onClear={() => {
+              setDir((d) => ({
+                ...d,
+                from: null,
+                to: null,
+                fromLabel: null,
+                toLabel: null,
+              }));
+              setDirRoute(null);
+              setDirError("");
+            }}
+            onClose={() => {
+              setDir((d) => ({ ...d, mode: false }));
+              setDirRoute(null);
+              setDirError("");
+            }}
           />
         </div>
       )}

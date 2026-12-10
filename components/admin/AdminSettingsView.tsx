@@ -610,6 +610,22 @@ export default function AdminSettingsView({
             <option value="imperial">Imperial (ft, mi, ft²)</option>
           </select>
         </AdminField>
+        <AdminField label="Directions profile">
+          <select
+            className={selectInputCls}
+            value={draft.routeProfile ?? "driving"}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                routeProfile: e.target.value as "driving" | "walking" | "cycling",
+              })
+            }
+          >
+            <option value="driving">Driving — roads</option>
+            <option value="walking">Walking — footpaths</option>
+            <option value="cycling">Cycling — cycleways</option>
+          </select>
+        </AdminField>
         <AdminField label="Pin size">
           <select
             className={selectInputCls}
