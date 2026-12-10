@@ -214,6 +214,18 @@ export interface MapDocument {
   // keeps each spot's name beside its pin (the card still opens on click).
   markerSize?: "small" | "medium" | "large" | null;
   markerLabels?: boolean | null;
+  // Visitor-facing map chrome: wheel zoom, the zoom buttons, a scale bar, the
+  // filter card and the action rail. `units` drives every measurement readout
+  // (the measure card starts on it, the shape/route sizes use it).
+  scrollZoom?: boolean | null;
+  showZoomControl?: boolean | null;
+  showScale?: boolean | null;
+  units?: "metric" | "imperial" | null;
+  showFilters?: boolean | null;
+  showRail?: boolean | null;
+  // Visitor actions: may visitors change a spot's status, or report a spot?
+  allowStatusUpdates?: boolean | null;
+  allowReports?: boolean | null;
   welcomeMessage?: string | null;
   submissionNote?: string | null;
   maxPhotosPerSpot?: number | null;

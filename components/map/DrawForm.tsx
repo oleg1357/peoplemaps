@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatDistance, formatArea } from "@/lib/geo";
+import { formatDistance, formatArea, type Units } from "@/lib/geo";
 
 export type DrawKind = "zone" | "route" | "circle";
 
@@ -23,6 +23,8 @@ interface DrawFormProps {
   setDrawRadius: (v: string) => void;
   // Live size of the shape (polygon area, route length, circle radius).
   drawSize?: string | null;
+  // The map's units for the radius/area hints (metric by default).
+  units?: Units;
   // Zones only: the choropleth value, trust count and zone-overlap note.
   drawValue: string;
   setDrawValue: (v: string) => void;
@@ -69,6 +71,7 @@ export function DrawForm({
   drawRadius,
   setDrawRadius,
   drawSize,
+  units = "metric",
   drawValue,
   setDrawValue,
   drawCount,
@@ -141,7 +144,7 @@ export function DrawForm({
       {isCircle && (
         <label className="flex flex-col gap-1">
           <span className="text-xs text-muted-foreground">
-            Radius{Number(drawRadius) > 0 ? ` — ${formatDistance(Number(drawRadius))}` : ""}
+            Radius{Number(drawRadius) > 0 ? ` — ${formatDistance(Number(drawRadius), units)}` : ""}
           </span>
           <Input
             type="number"
@@ -203,7 +206,7 @@ export function DrawForm({
       </div>
       {isCircle && drawCenter && Number(drawRadius) > 0 && (
         <span className="text-[11px] text-muted-foreground">
-          Covers ≈ {formatArea(Math.PI * Number(drawRadius) ** 2)}
+          Covers ≈ {formatArea(Math.PI * Number(drawRadius) ** 2, units)}
         </span>
       )}
       {overlapNote && (

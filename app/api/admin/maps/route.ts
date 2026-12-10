@@ -213,6 +213,14 @@ export async function POST(req: Request) {
     : "medium";
   const markerLabels = toBool(body.markerLabels);
   const openFitsSpots = toBool(body.openFitsSpots);
+  const scrollZoom = toBool(body.scrollZoom) !== false;
+  const showZoomControl = toBool(body.showZoomControl) !== false;
+  const showScale = toBool(body.showScale);
+  const units = body.units === "imperial" ? "imperial" : "metric";
+  const showFilters = toBool(body.showFilters) !== false;
+  const showRail = toBool(body.showRail) !== false;
+  const allowStatusUpdates = toBool(body.allowStatusUpdates) !== false;
+  const allowReports = toBool(body.allowReports) !== false;
   const maxPhotos =
     Number.isFinite(Number(body.maxPhotosPerSpot))
       ? Math.max(0, Math.min(12, Number(body.maxPhotosPerSpot)))
@@ -265,6 +273,14 @@ export async function POST(req: Request) {
       markerSize,
       markerLabels,
       openFitsSpots,
+      scrollZoom,
+      showZoomControl,
+      showScale,
+      units,
+      showFilters,
+      showRail,
+      allowStatusUpdates,
+      allowReports,
       welcomeMessage: String(body.welcomeMessage ?? ""),
       submissionNote: String(body.submissionNote ?? ""),
       maxPhotosPerSpot: maxPhotos,
@@ -564,8 +580,31 @@ export async function PATCH(req: Request) {
     patch.markerSize =
       input.markerSize === null ? null : String(input.markerSize);
   }
-  for (const key of ["defaultLayerSpots", "defaultLayerZones", "defaultLayerRoutes", "defaultLayerHeat", "defaultLayerChoropleth", "zoomToUser", "showOnHomepage", "markerLabels", "openFitsSpots"] as const) {
+  for (const key of [
+    "defaultLayerSpots",
+    "defaultLayerZones",
+    "defaultLayerRoutes",
+    "defaultLayerHeat",
+    "defaultLayerChoropleth",
+    "zoomToUser",
+    "showOnHomepage",
+    "markerLabels",
+    "openFitsSpots",
+    "scrollZoom",
+    "showZoomControl",
+    "showScale",
+    "showFilters",
+    "showRail",
+    "allowStatusUpdates",
+    "allowReports",
+  ] as const) {
     if (input[key] !== undefined) patch[key] = toBool(input[key]);
+  }
+  if (input.units !== undefined) {
+    if (input.units !== null && !["metric", "imperial"].includes(String(input.units))) {
+      return json({ error: "Invalid units." }, { status: 400 });
+    }
+    patch.units = input.units === null ? null : String(input.units);
   }
   if (input.status !== undefined) {
     if (input.status !== null && !["draft", "published"].includes(String(input.status))) {

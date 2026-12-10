@@ -352,6 +352,21 @@ export const map = defineType({
       initialValue: false,
     }),
     defineField({
+      name: "allowStatusUpdates",
+      title: "Let visitors change a spot's status",
+      description:
+        "The open / closed / unknown buttons in the spot panel. Turn it off when only moderators should set it.",
+      type: "boolean",
+      initialValue: true,
+    }),
+    defineField({
+      name: "allowReports",
+      title: "Let visitors report a spot",
+      description: "The Report button in the spot panel, and the reports it sends.",
+      type: "boolean",
+      initialValue: true,
+    }),
+    defineField({
       name: "maxReviewsPerSpotPerUser",
       title: "Max reviews per user per spot (0 = unlimited)",
       type: "number",
@@ -474,6 +489,57 @@ export const map = defineType({
       description: "Asks for location permission and centers the map on the visitor.",
       type: "boolean",
       initialValue: false,
+    }),
+    defineField({
+      name: "units",
+      title: "Units",
+      description:
+        "Metric or imperial for every measurement: the measure card, zone sizes and route lengths.",
+      type: "string",
+      options: {
+        list: [
+          { title: "Metric (m, km, m²)", value: "metric" },
+          { title: "Imperial (ft, mi, ft²)", value: "imperial" },
+        ],
+        layout: "radio",
+      },
+      initialValue: "metric",
+    }),
+    defineField({
+      name: "showScale",
+      title: "Show a scale bar",
+      description: "A small scale under the zoom buttons, in the map's units.",
+      type: "boolean",
+      initialValue: false,
+    }),
+    defineField({
+      name: "showFilters",
+      title: "Show the tag and rating filters",
+      description:
+        "The chips that filter spots by tag and minimum rating. Turn it off for a lean map.",
+      type: "boolean",
+      initialValue: true,
+    }),
+    defineField({
+      name: "showRail",
+      title: "Show the action rail",
+      description:
+        "The buttons for measuring, drawing zones/routes and adding spots. Turn it off for a read-only map.",
+      type: "boolean",
+      initialValue: true,
+    }),
+    defineField({
+      name: "scrollZoom",
+      title: "Zoom with the scroll wheel",
+      description: "Turn it off when a map is embedded in a page that scrolls.",
+      type: "boolean",
+      initialValue: true,
+    }),
+    defineField({
+      name: "showZoomControl",
+      title: "Show the zoom buttons",
+      type: "boolean",
+      initialValue: true,
     }),
     // ---- Identity / discovery ----
     defineField({

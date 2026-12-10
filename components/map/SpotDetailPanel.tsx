@@ -32,6 +32,9 @@ interface SpotDetailPanelProps {
   onVerify?: () => void;
   requireLoginToReview?: boolean;
   onStatus: (s: SpotStatus) => void;
+  // The map's settings: visitors may change the status, and may report a spot.
+  canSetStatus?: boolean;
+  allowReports?: boolean;
   userId: string | null;
   allowReviews?: boolean;
   allowComments?: boolean;
@@ -98,6 +101,8 @@ export function SpotDetailPanel({
   onVerify,
   requireLoginToReview = false,
   onStatus,
+  canSetStatus = true,
+  allowReports = true,
   userId,
   allowReviews,
   allowComments,
@@ -192,6 +197,7 @@ export function SpotDetailPanel({
         <p className="mt-1.5 mb-0 text-muted-foreground">
           {selected.street || "No address"} {selected.city && `, ${selected.city}`}
         </p>
+        {canSetStatus && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
           <div className="inline-flex gap-0.5 rounded-full bg-chip p-[3px]">
             {(["open", "closed", "unknown"] as SpotStatus[]).map((s) => (
@@ -215,6 +221,7 @@ export function SpotDetailPanel({
             ))}
           </div>
         </div>
+        )}
         {stale && (
           <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-[13px]">
             <span className="text-warning">⚠ Needs verification</span>
@@ -283,7 +290,7 @@ export function SpotDetailPanel({
             </Button>
           </div>
         )}
-        {userId && selected.createdBy !== userId && (
+        {allowReports && userId && selected.createdBy !== userId && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {reporting ? (
               <>

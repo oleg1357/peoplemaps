@@ -567,6 +567,14 @@ export interface CreateMapInput {
   markerSize?: "small" | "medium" | "large" | null;
   markerLabels?: boolean | null;
   openFitsSpots?: boolean | null;
+  scrollZoom?: boolean | null;
+  showZoomControl?: boolean | null;
+  showScale?: boolean | null;
+  units?: "metric" | "imperial" | null;
+  showFilters?: boolean | null;
+  showRail?: boolean | null;
+  allowStatusUpdates?: boolean | null;
+  allowReports?: boolean | null;
   welcomeMessage?: string;
   submissionNote?: string;
   maxPhotosPerSpot?: number;

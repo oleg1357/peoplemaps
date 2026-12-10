@@ -23,6 +23,7 @@ import {
   polygonArea,
   formatDistance,
   formatArea,
+  type Units,
   aggregateZoneValues,
   segmentMidpoint,
   haversineDistance,
@@ -280,6 +281,36 @@ function fitOptions(map: L.Map, pinSize: number): L.FitBoundsOptions {
     paddingBottomRight: [right, bottom],
     maxZoom: 16,
   };
+}
+
+// Wheel zoom is a map setting: the container's prop only covers the first
+// mount, so it is applied again whenever the setting (or the map) changes.
+function ScrollZoom({ enabled }: { enabled: boolean }) {
+  const map = useMap();
+  useEffect(() => {
+    if (enabled) map.scrollWheelZoom.enable();
+    else map.scrollWheelZoom.disable();
+  }, [map, enabled]);
+  return null;
+}
+
+// "Show a scale bar": Leaflet's scale control in the map's units, in the
+// bottom-right corner next to the zoom buttons.
+function ScaleBar({ units }: { units: Units }) {
+  const map = useMap();
+  useEffect(() => {
+    const control = L.control.scale({
+      position: "bottomright",
+      metric: units === "metric",
+      imperial: units === "imperial",
+      maxWidth: 120,
+    });
+    control.addTo(map);
+    return () => {
+      control.remove();
+    };
+  }, [map, units]);
+  return null;
 }
 
 // "Show every spot": fit the map to those points, in the area the chrome
@@ -682,6 +713,21 @@ export function MapsHomePage({
   // Map-creator choices for the pins: their size, and names beside them.
   const pinSize = markerSizePx(activeMap?.markerSize);
   const labelsOn = activeMap?.markerLabels === true;
+
+  // Visitor-facing chrome and units, also from the map's settings: the filter
+  // card, the action rail, the zoom buttons, wheel zoom and a scale bar, and
+  // the units every measurement readout uses.
+  const mapUnits: Units = activeMap?.units === "imperial" ? "imperial" : "metric";
+  const showFilters = activeMap?.showFilters !== false;
+  const showRail = activeMap?.showRail !== false;
+  const scrollZoom = activeMap?.scrollZoom !== false;
+  const showZoomControl = activeMap?.showZoomControl !== false;
+
+  // The measure card starts in the map's units; a visitor can still switch
+  // it for the session, and a new map (or a new setting) resets it.
+  useEffect(() => {
+    setMeasureUnits(activeMap?.units === "imperial" ? "imperial" : "metric");
+  }, [activeMap?._id, activeMap?.units]);
 
   // Choropleth overlay: zones are filled by a numeric `value` mapped onto a
   // color ramp. Values can be set manually (`zone.value`) or auto-derived from
@@ -1836,12 +1882,12 @@ export function MapsHomePage({
   const drawSizeLabel = useMemo(() => {
     if (drawMode === "circle") {
       const r = Number(drawRadius);
-      return r > 0 ? formatDistance(r) : "circle";
+      return r > 0 ? formatDistance(r, mapUnits) : "circle";
     }
     if (!drawMode || drawPoints.length < 2) return null;
-    if (drawMode === "route") return formatDistance(polylineLength(drawPoints));
-    return drawPoints.length >= 3 ? formatArea(polygonArea(drawPoints)) : null;
-  }, [drawMode, drawPoints, drawRadius]);
+    if (drawMode === "route") return formatDistance(polylineLength(drawPoints), mapUnits);
+    return drawPoints.length >= 3 ? formatArea(polygonArea(drawPoints), mapUnits) : null;
+  }, [drawMode, drawPoints, drawRadius, mapUnits]);
 
   // Spots inside the new zone that already sit in another zone — they count in
   // each zone's average, so say so before it is saved.
@@ -1906,6 +1952,7 @@ export function MapsHomePage({
         </div>
       )}
 
+      {showRail && (
       <div className="map-rail">
         <div className="map-rail-group">
           <button
@@ -2030,6 +2077,7 @@ export function MapsHomePage({
           </span>
         </button>
       </div>
+      )}
 
       {maps.length === 0 && !adding && (
         <div id="map-note">
@@ -2113,7 +2161,7 @@ export function MapsHomePage({
         />
       )}
 
-      {(topTags.length > 0 || minRating > 0 || tagFilter) && (
+      {showFilters && (topTags.length > 0 || minRating > 0 || tagFilter) && (
         <div className="map-filter-bar">
           {topTags.length > 0 && (
             <div className="map-filter-chips">
@@ -2165,6 +2213,8 @@ export function MapsHomePage({
           stale={selected ? isSpotStale(selected) : false}
           onVerify={handleVerify}
           onStatus={handleStatus}
+          canSetStatus={activeMap?.allowStatusUpdates !== false}
+          allowReports={activeMap?.allowReports !== false}
           userId={userId}
           allowReviews={activeMap?.allowReviews ?? true}
           allowComments={activeMap?.allowComments ?? true}
@@ -2230,6 +2280,7 @@ export function MapsHomePage({
         zoom={mapZoom}
         zoomSnap={0.5}
         zoomControl={false}
+        scrollWheelZoom={scrollZoom}
         minZoom={activeMap?.minZoom ?? 3}
         maxZoom={activeMap?.maxZoom ?? 18}
         maxBounds={
@@ -2242,7 +2293,9 @@ export function MapsHomePage({
         }
         style={{ height: "100%", width: "100%" }}
       >
-        <ZoomControl position="topright" />
+        <ScrollZoom enabled={scrollZoom} />
+        {showZoomControl && <ZoomControl position="topright" />}
+        {activeMap?.showScale && <ScaleBar units={mapUnits} />}
         <TileLayer
           attribution={tiles.attribution}
           url={tiles.url}
@@ -2299,7 +2352,7 @@ export function MapsHomePage({
                   hint={z.description || undefined}
                   extra={[
                     isValued && typeof z.value === "number" ? `Value: ${z.value}` : null,
-                    formatDistance(z.radius),
+                    formatDistance(z.radius, mapUnits),
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -2319,7 +2372,7 @@ export function MapsHomePage({
                   hint={z.description || undefined}
                   extra={[
                     isValued && typeof z.value === "number" ? `Value: ${z.value}` : null,
-                    formatArea(polygonArea(z.points ?? [])),
+                    formatArea(polygonArea(z.points ?? []), mapUnits),
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -2357,7 +2410,7 @@ export function MapsHomePage({
                 <SpotTooltip
                   name={r.name || "Route"}
                   hint={r.description || undefined}
-                  extra={formatDistance(polylineLength(r.points))}
+                  extra={formatDistance(polylineLength(r.points), mapUnits)}
                 />
               </Tooltip>
             </Polyline>
@@ -2394,7 +2447,8 @@ export function MapsHomePage({
                 className="route-length-tip"
               >
                 {formatDistance(
-                  polylineLength((shapeSelected.doc as Route).points ?? [])
+                  polylineLength((shapeSelected.doc as Route).points ?? []),
+                  mapUnits
                 )}
               </Tooltip>
             </CircleMarker>
@@ -2762,6 +2816,7 @@ export function MapsHomePage({
           drawRadius={drawRadius}
           setDrawRadius={setDrawRadius}
           drawSize={drawSizeLabel}
+          units={mapUnits}
           drawValue={drawValue}
           setDrawValue={setDrawValue}
           drawCount={drawCount}
@@ -2778,6 +2833,7 @@ export function MapsHomePage({
 
       {shapeSelected && shapeDraft && (
         <ShapePanel
+          units={mapUnits}
           kind={shapeSelected.kind}
           draft={shapeDraft}
           canEdit={shapeEditable}

@@ -523,6 +523,16 @@ export default function AdminSettingsView({
           onCheckedChange={(c) => setDraft({ ...draft, requireLoginToReview: c })}
           label="Require login to review, comment or vote"
         />
+        <ToggleRow
+          checked={draft.allowStatusUpdates ?? true}
+          onCheckedChange={(c) => setDraft({ ...draft, allowStatusUpdates: c })}
+          label="Let visitors change a spot's status"
+        />
+        <ToggleRow
+          checked={draft.allowReports ?? true}
+          onCheckedChange={(c) => setDraft({ ...draft, allowReports: c })}
+          label="Let visitors report a spot"
+        />
         <div className="grid grid-cols-2 gap-2.5">
           <AdminField label="Max reviews per user per spot (0 = unlimited)">
             <Input
@@ -586,6 +596,18 @@ export default function AdminSettingsView({
             <option value="osm">Streets</option>
             <option value="satellite">Satellite</option>
             <option value="dark">Dark</option>
+          </select>
+        </AdminField>
+        <AdminField label="Units">
+          <select
+            className={selectInputCls}
+            value={draft.units ?? "metric"}
+            onChange={(e) =>
+              setDraft({ ...draft, units: e.target.value as "metric" | "imperial" })
+            }
+          >
+            <option value="metric">Metric (m, km, m²)</option>
+            <option value="imperial">Imperial (ft, mi, ft²)</option>
           </select>
         </AdminField>
         <AdminField label="Pin size">
@@ -657,6 +679,41 @@ export default function AdminSettingsView({
             checked={draft.zoomToUser ?? false}
             onCheckedChange={(c) => setDraft({ ...draft, zoomToUser: c })}
             label="Zoom to visitor's location on open"
+          />
+        </div>
+        <div className="col-span-full">
+          <ToggleRow
+            checked={draft.scrollZoom ?? true}
+            onCheckedChange={(c) => setDraft({ ...draft, scrollZoom: c })}
+            label="Zoom with the scroll wheel"
+          />
+        </div>
+        <div className="col-span-full">
+          <ToggleRow
+            checked={draft.showZoomControl ?? true}
+            onCheckedChange={(c) => setDraft({ ...draft, showZoomControl: c })}
+            label="Show the zoom buttons"
+          />
+        </div>
+        <div className="col-span-full">
+          <ToggleRow
+            checked={draft.showScale ?? false}
+            onCheckedChange={(c) => setDraft({ ...draft, showScale: c })}
+            label="Show a scale bar"
+          />
+        </div>
+        <div className="col-span-full">
+          <ToggleRow
+            checked={draft.showFilters ?? true}
+            onCheckedChange={(c) => setDraft({ ...draft, showFilters: c })}
+            label="Show the tag and rating filters"
+          />
+        </div>
+        <div className="col-span-full">
+          <ToggleRow
+            checked={draft.showRail ?? true}
+            onCheckedChange={(c) => setDraft({ ...draft, showRail: c })}
+            label="Show the action rail (measure, draw, add)"
           />
         </div>
         <div className="col-span-full grid grid-cols-1 gap-1.5">

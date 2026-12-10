@@ -4,12 +4,20 @@ import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { formatArea, formatDistance, polygonArea, polylineLength } from "@/lib/geo";
+import {
+  formatArea,
+  formatDistance,
+  polygonArea,
+  polylineLength,
+  type Units,
+} from "@/lib/geo";
 import { getMarkerColor } from "@/lib/markers-data";
 import { useDialogA11y } from "@/lib/useDialogA11y";
 import type { Zone, Route } from "@/lib/types";
 
 export interface ShapePanelProps {
+  // The map's units for the size line (metric by default).
+  units?: Units;
   kind: "zone" | "route";
   draft: Zone | Route;
   canEdit: boolean;
@@ -39,21 +47,22 @@ function kindLabel(shape: Zone | Route): string {
   return "Polyline";
 }
 
-function sizeLabel(shape: Zone | Route): string {
+function sizeLabel(shape: Zone | Route, units: Units): string {
   if ("shape" in shape) {
     if (shape.shape === "circle") {
-      return shape.radius ? `r ${formatDistance(shape.radius)}` : "circle";
+      return shape.radius ? `r ${formatDistance(shape.radius, units)}` : "circle";
     }
     const area = polygonArea(shape.points ?? []);
-    return area > 0 ? formatArea(area) : "polygon";
+    return area > 0 ? formatArea(area, units) : "polygon";
   }
-  return formatDistance(polylineLength(shape.points ?? []));
+  return formatDistance(polylineLength(shape.points ?? []), units);
 }
 
 // Details + actions for a zone or route picked on the map: rename, describe,
 // recolour, re-value, redraw its outline/radius, hide or delete it. Only the
 // person who drew it (or a map moderator) gets the edit controls.
 export function ShapePanel({
+  units = "metric",
   kind,
   draft,
   canEdit,
@@ -116,7 +125,7 @@ export function ShapePanel({
             style={{ background: getMarkerColor(color) }}
             aria-hidden="true"
           />
-          {sizeLabel(draft)}
+          {sizeLabel(draft, units)}
           {zone && Number.isFinite(zone.value) && (
             <> · value {zone.value}</>
           )}

@@ -1,6 +1,6 @@
 import { COLLECTIONS } from "@/lib/mongodb";
 import { withDb, json, error, toObjectId, byIdFilter, rateLimitByIp } from "@/lib/api";
-import { getAdminContext, canModerateMap } from "@/lib/admin";
+import { getAdminContext, canModerateMap, getMap } from "@/lib/admin";
 import { isBannedOnMap } from "@/lib/api";
 import type { Spot } from "@/lib/types";
 
@@ -42,6 +42,12 @@ export async function POST(req: Request) {
     if (!existing) return error("Spot not found", 404);
     if (await isBannedOnMap(db, existing.mapId, userId)) {
       return error("You are banned from contributing to this map.", 403);
+    }
+    // The map can turn the status buttons off for visitors (moderators still
+    // set a status from Map admin).
+    const map = await getMap(existing.mapId);
+    if (map && map.allowStatusUpdates === false) {
+      return error("Status updates are turned off for this map.", 403);
     }
     // The spot's author may update the status; otherwise a moderator is required.
     if (existing.createdBy !== userId) {
