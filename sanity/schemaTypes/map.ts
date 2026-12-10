@@ -114,6 +114,29 @@ export const map = defineType({
       },
     }),
     defineField({
+      name: "markerShape",
+      title: "Pin shape",
+      type: "string",
+      description:
+        "A disc on its point, a rounded square, or a small dot centred on it.",
+      initialValue: "circle",
+      options: {
+        list: [
+          { title: "Circle", value: "circle" },
+          { title: "Square", value: "square" },
+          { title: "Dot", value: "dot" },
+        ],
+      },
+    }),
+    defineField({
+      name: "statusRing",
+      title: "Ring each pin by its status",
+      description:
+        "Open, closed and unknown pins get a green, red or grey ring outside their keyline, so a map reads at a glance.",
+      type: "boolean",
+      initialValue: false,
+    }),
+    defineField({
       name: "markerLabels",
       title: "Show spot names beside the pins",
       type: "boolean",
@@ -520,6 +543,28 @@ export const map = defineType({
         layout: "radio",
       },
       initialValue: "driving",
+    }),
+    defineField({
+      name: "zoneLabels",
+      title: "Show zone names on the map",
+      description:
+        "Each zone (circle or polygon) keeps its name at its centre, as a small pill.",
+      type: "boolean",
+      initialValue: false,
+    }),
+    defineField({
+      name: "routeArrows",
+      title: "Show direction arrows on routes",
+      description: "A small arrow at each segment's midpoint, showing which way a route runs.",
+      type: "boolean",
+      initialValue: true,
+    }),
+    defineField({
+      name: "showLegend",
+      title: "Show the choropleth legend",
+      description: "The color scale under the map when the choropleth overlay is on.",
+      type: "boolean",
+      initialValue: true,
     }),
     defineField({
       name: "showScale",

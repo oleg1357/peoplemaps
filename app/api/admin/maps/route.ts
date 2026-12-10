@@ -12,6 +12,7 @@ import {
   FREE_PUBLIC_MAP_LIMIT,
   quotaMessage,
 } from "@/lib/plan";
+import { isMarkerShape } from "@/lib/markers-data";
 import { isRouteProfile } from "@/lib/routing";
 import { MAP_PROJECTION } from "@/sanity/lib/queries";
 import { serverClient, writeClient } from "@/sanity/lib/client";
@@ -213,6 +214,11 @@ export async function POST(req: Request) {
     ? String(body.markerSize)
     : "medium";
   const markerLabels = toBool(body.markerLabels);
+  const markerShape = isMarkerShape(body.markerShape) ? body.markerShape : "circle";
+  const statusRing = toBool(body.statusRing);
+  const zoneLabels = toBool(body.zoneLabels);
+  const routeArrows = toBool(body.routeArrows) !== false;
+  const showLegend = toBool(body.showLegend) !== false;
   const openFitsSpots = toBool(body.openFitsSpots);
   const scrollZoom = toBool(body.scrollZoom) !== false;
   const showZoomControl = toBool(body.showZoomControl) !== false;
@@ -276,6 +282,11 @@ export async function POST(req: Request) {
       defaultMarkerColor,
       markerSize,
       markerLabels,
+      markerShape,
+      statusRing,
+      zoneLabels,
+      routeArrows,
+      showLegend,
       openFitsSpots,
       scrollZoom,
       showZoomControl,
@@ -585,8 +596,19 @@ export async function PATCH(req: Request) {
     patch.markerSize =
       input.markerSize === null ? null : String(input.markerSize);
   }
+  if (input.markerShape !== undefined) {
+    if (input.markerShape !== null && !isMarkerShape(input.markerShape)) {
+      return json({ error: "Invalid pin shape." }, { status: 400 });
+    }
+    patch.markerShape =
+      input.markerShape === null ? null : String(input.markerShape);
+  }
   for (const key of [
     "defaultLayerSpots",
+    "statusRing",
+    "zoneLabels",
+    "routeArrows",
+    "showLegend",
     "defaultLayerZones",
     "defaultLayerRoutes",
     "defaultLayerHeat",

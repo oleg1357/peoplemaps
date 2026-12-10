@@ -239,6 +239,26 @@
   border: none;
 }
 
+/* A map creator can draw smaller dots (the emoji shrinks with the disc) and
+   ring each pin by its status, so a map reads at a glance. */
+.pm-marker-dot > span {
+  font-size: 11px;
+}
+
+/* The status ring sits outside the pin's white keyline, in the status colour,
+   so it reads whatever the pin's own colour is (a green pin on a green map). */
+.pm-marker-wrap.status-open .pm-marker {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--green);
+}
+
+.pm-marker-wrap.status-closed .pm-marker {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--danger);
+}
+
+.pm-marker-wrap.status-unknown .pm-marker {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), 0 0 0 2px var(--border-strong);
+}
+
 /* The spot whose details are open: a brand-green ring, so the panel can be
    matched to the marker it belongs to after the map flew there. */
 .pm-marker-wrap.selected .pm-marker {

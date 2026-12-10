@@ -214,6 +214,14 @@ export interface MapDocument {
   // keeps each spot's name beside its pin (the card still opens on click).
   markerSize?: "small" | "medium" | "large" | null;
   markerLabels?: boolean | null;
+  // Display options: the pin's shape (circle / rounded square / small dot), a
+  // ring on each pin by its status, zone names on the map, direction arrows
+  // on routes, and the choropleth legend.
+  markerShape?: "circle" | "square" | "dot" | null;
+  statusRing?: boolean | null;
+  zoneLabels?: boolean | null;
+  routeArrows?: boolean | null;
+  showLegend?: boolean | null;
   // Visitor-facing map chrome: wheel zoom, the zoom buttons, a scale bar, the
   // filter card and the action rail. `units` drives every measurement readout
   // (the measure card starts on it, the shape/route sizes use it).

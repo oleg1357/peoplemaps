@@ -4,8 +4,11 @@ import {
   MARKER_COLORS,
   MARKER_PRESETS,
   getMarkerColor,
+  MARKER_SHAPES,
   MARKER_SIZES,
   hasValidColor,
+  markerShapeStyle,
+  isMarkerShape,
   markerSizePx,
   markerWrapClassName,
   resolveMarker,
@@ -65,6 +68,12 @@ describe("markerWrapClassName", () => {
     expect(markerWrapClassName()).toBe("pm-marker-wrap");
     expect(markerWrapClassName(false)).toBe("pm-marker-wrap");
     expect(markerWrapClassName(true)).toBe("pm-marker-wrap selected");
+    expect(markerWrapClassName(false, "closed")).toBe(
+      "pm-marker-wrap status-closed"
+    );
+    expect(markerWrapClassName(true, "open")).toBe(
+      "pm-marker-wrap selected status-open"
+    );
   });
 });
 
@@ -75,5 +84,21 @@ describe("markerSizePx", () => {
     expect(markerSizePx("large")).toBe(MARKER_SIZES.large);
     expect(markerSizePx(null)).toBe(MARKER_SIZES.medium);
     expect(markerSizePx("huge")).toBe(MARKER_SIZES.medium);
+  });
+});
+
+describe("markerShapeStyle", () => {
+  it("keeps a pin on its point, and centres a smaller dot", () => {
+    expect(markerShapeStyle("circle", 38)).toEqual({
+      size: 38,
+      radius: "50%",
+      anchorY: 34,
+    });
+    expect(markerShapeStyle("square", 38).radius).toBe("26%");
+    const dot = markerShapeStyle("dot", 38);
+    expect(dot.size).toBe(21);
+    expect(dot.anchorY).toBe(19);
+    for (const { value } of MARKER_SHAPES) expect(isMarkerShape(value)).toBe(true);
+    expect(isMarkerShape("pin")).toBe(false);
   });
 });

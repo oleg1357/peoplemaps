@@ -69,10 +69,46 @@ export function sanitizeMarkerEmoji(emoji?: string | null): string | null {
 }
 
 // The wrapper class of a marker's icon. The selected pin (the spot whose
-// details are open) has its own class, so the styles can ring it. Kept pure:
-// lib/markers.ts builds the Leaflet icon, this needs no DOM.
-export function markerWrapClassName(selected = false): string {
-  return selected ? "pm-marker-wrap selected" : "pm-marker-wrap";
+// details are open) has its own class, so the styles can ring it; a map can
+// also ring each pin by its status. Kept pure: lib/markers.ts builds the
+// Leaflet icon, this needs no DOM.
+export function markerWrapClassName(
+  selected = false,
+  status?: "open" | "closed" | "unknown" | null
+): string {
+  const parts = ["pm-marker-wrap"];
+  if (selected) parts.push("selected");
+  if (status) parts.push(`status-${status}`);
+  return parts.join(" ");
+}
+
+// How a map draws its pins: a disc on its point, a rounded square, or a small
+// centred dot.
+export type MarkerShapeName = "circle" | "square" | "dot";
+
+export const MARKER_SHAPES: { value: MarkerShapeName; label: string }[] = [
+  { value: "circle", label: "Circle" },
+  { value: "square", label: "Square" },
+  { value: "dot", label: "Dot" },
+];
+
+export function isMarkerShape(value: unknown): value is MarkerShapeName {
+  return value === "circle" || value === "square" || value === "dot";
+}
+
+// The disc's size, corner radius and anchor for a shape: a dot is smaller and
+// centred on its point, a pin sits on its point.
+export function markerShapeStyle(
+  shape: MarkerShapeName,
+  size: number
+): { size: number; radius: string; anchorY: number } {
+  if (shape === "dot") {
+    return { size: Math.round(size * 0.56), radius: "50%", anchorY: size / 2 };
+  }
+  if (shape === "square") {
+    return { size, radius: "26%", anchorY: size - 4 };
+  }
+  return { size, radius: "50%", anchorY: size - 4 };
 }
 
 // Pin sizes a map creator can pick between (see the map's `markerSize`).

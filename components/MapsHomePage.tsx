@@ -34,6 +34,7 @@ import {
   dedupePoints,
   simplifyPath,
   overlappingZones,
+  centroid,
 } from "@/lib/geo";
 import { formatDuration, routeProfileLabel } from "@/lib/routing";
 import type { RoadRoute, RouteProfileName } from "@/lib/routing";
@@ -74,6 +75,9 @@ import {
   resolveMarker,
   makeMarkerDivIcon,
   markerSizePx,
+  isMarkerShape,
+  zoneLabelIcon,
+  type MarkerShapeName,
 } from "@/lib/markers";
 import { SpotTooltip } from "./SpotTooltip";
 import { compressImageFile } from "@/lib/images";
@@ -149,18 +153,26 @@ function spotIconFor(
   emoji: string,
   color: string,
   selected = false,
-  size = 38
+  size = 38,
+  shape: MarkerShapeName = "circle",
+  status?: "open" | "closed" | "unknown" | null
 ): L.Icon | L.DivIcon {
-  // A selected pin (and each pin size) is its own cached icon, so Leaflet
-  // swaps the element only when a spot is opened or closed (and never on
-  // every render).
-  const key = `${emoji}:${color}:${size}:${selected ? "on" : "off"}`;
+  // A selected pin, a pin size, a shape and a status ring each make their own
+  // cached icon, so Leaflet swaps the element only when one of them changes
+  // (and never on every render).
+  const key = `${emoji}:${color}:${size}:${shape}:${selected ? "on" : "off"}:${status ?? ""}`;
   let icon = markerIconCache.get(key);
   if (!icon) {
-    icon = makeMarkerDivIcon(emoji, color, size, selected);
+    icon = makeMarkerDivIcon(emoji, color, size, selected, shape, status);
     markerIconCache.set(key, icon);
   }
   return icon;
+}
+
+// A zone's label point: a circle's centre, or the mean of a polygon's points.
+function zoneLabelPoint(zone: Zone): [number, number] | null {
+  if (zone.shape === "circle" && zone.center) return zone.center;
+  return centroid(zone.points ?? []);
 }
 
 // A spot's tooltip: the rich card, or just its name when the map keeps
@@ -734,9 +746,17 @@ export function MapsHomePage({
   const visibleZones = showZones ? zones : [];
   const visibleRoutes = showRoutes ? routes : [];
 
-  // Map-creator choices for the pins: their size, and names beside them.
+  // Map-creator choices for the pins: their size and shape, names beside
+  // them, a ring by status; plus zone names, route arrows and the legend.
   const pinSize = markerSizePx(activeMap?.markerSize);
   const labelsOn = activeMap?.markerLabels === true;
+  const pinShape: MarkerShapeName = isMarkerShape(activeMap?.markerShape)
+    ? activeMap.markerShape
+    : "circle";
+  const statusRings = activeMap?.statusRing === true;
+  const zoneLabels = activeMap?.zoneLabels === true;
+  const routeArrows = activeMap?.routeArrows !== false;
+  const showLegend = activeMap?.showLegend !== false;
 
   // Visitor-facing chrome and units, also from the map's settings: the filter
   // card, the action rail, the zoom buttons, wheel zoom and a scale bar, and
@@ -2636,12 +2656,14 @@ export function MapsHomePage({
           r.points &&
           r.points.length >= 2 &&
           !(drawEditing?.kind === "route" && drawEditing.id === r._id) ? (
+            routeArrows && (
             <RouteArrows
               key={`${r._id}-arrows`}
               id={r._id}
               points={r.points}
               color={r.color || activeMap?.accentColor || DEFAULT_MARKER.color}
             />
+            )
           ) : null
         )}
         {shapeSelected?.kind === "route" &&
@@ -2669,6 +2691,22 @@ export function MapsHomePage({
               </Tooltip>
             </CircleMarker>
           )}
+        {/* Zone names on the map (a map creator option): a small pill at
+            each zone's centre, which opens the zone's panel on click. */}
+        {zoneLabels &&
+          visibleZones.map((z) => {
+            const at = zoneLabelPoint(z);
+            if (!at || !z.name) return null;
+            return (
+              <Marker
+                key={`zone-label-${z._id}`}
+                position={at}
+                icon={zoneLabelIcon(z.name)}
+                keyboard={false}
+                eventHandlers={{ click: () => openShape("zone", z) }}
+              />
+            );
+          })}
         {activeMap?.enableClustering || spots.length > 500 ? (
           <MarkerClusterGroup>
             {visibleSpots.map((s) => {
@@ -2681,7 +2719,9 @@ export function MapsHomePage({
                     base.emoji,
                     s.markerColor ?? base.color ?? activeMap?.defaultMarkerColor ?? DEFAULT_MARKER.color,
                     selected?._id === s._id,
-                    pinSize
+                    pinSize,
+                    pinShape,
+                    statusRings ? s.status ?? "unknown" : null
                   )}
                   eventHandlers={{ click: (e) => openSpotFromMarker(s, e) }}
                 >
@@ -2705,7 +2745,9 @@ export function MapsHomePage({
                   base.emoji,
                   s.markerColor ?? base.color ?? activeMap?.defaultMarkerColor ?? DEFAULT_MARKER.color,
                   selected?._id === s._id,
-                  pinSize
+                  pinSize,
+                  pinShape,
+                  statusRings ? s.status ?? "unknown" : null
                 )}
                 eventHandlers={{ click: (e) => openSpotFromMarker(s, e) }}
               >
@@ -2894,7 +2936,7 @@ export function MapsHomePage({
         )}
       </MapContainer>
 
-      {choropleth && choroplethRange && chloroplethValued.length > 0 && (
+      {showLegend && choropleth && choroplethRange && chloroplethValued.length > 0 && (
         <div className="choropleth-legend-wrap">
           <Legend
             title={CHOROPLETH_METRIC === "rating" ? "Avg rating" : "Price level"}

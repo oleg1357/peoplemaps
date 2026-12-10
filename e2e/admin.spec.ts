@@ -33,4 +33,14 @@ test("the dashboard's Map admin tab lists maps and their moderation tools", asyn
     page.getByText("Show spot names beside the pins")
   ).toBeVisible();
   await expect(page.getByText("Open framed on every spot")).toBeVisible();
+
+  // More display options: the pin shape, a status ring, zone names, route
+  // arrows and the choropleth legend.
+  await expect(page.getByText("Pin shape", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ring each pin by its status")).toBeVisible();
+  await expect(page.getByText("Show zone names on the map")).toBeVisible();
+  await expect(
+    page.getByText("Show direction arrows on routes")
+  ).toBeVisible();
+  await expect(page.getByText("Show the choropleth legend")).toBeVisible();
 });

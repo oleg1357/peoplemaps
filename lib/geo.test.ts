@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   aggregateZoneValues,
   bearing,
+  centroid,
   dedupePoints,
   formatArea,
   formatDistance,
@@ -263,5 +264,14 @@ describe("simplifyPath", () => {
       square[0],
       square[1],
     ]);
+  });
+});
+
+describe("centroid", () => {
+  it("averages a ring, and has nothing for an empty one", () => {
+    expect(centroid([[55, 12], [55.2, 12], [55.2, 12.4], [55, 12.4]])).toEqual([
+      55.1, 12.2,
+    ]);
+    expect(centroid([])).toBeNull();
   });
 });

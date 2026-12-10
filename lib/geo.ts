@@ -19,6 +19,19 @@ export function haversineDistance(a: LatLng, b: LatLng): number {
   return 2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(h));
 }
 
+// Mean of a ring's points — where a zone's label sits. A plain average is
+// accurate enough for a label (not for measuring the area).
+export function centroid(points: LatLng[]): LatLng | null {
+  if (points.length === 0) return null;
+  let lat = 0;
+  let lng = 0;
+  for (const [a, b] of points) {
+    lat += a;
+    lng += b;
+  }
+  return [lat / points.length, lng / points.length];
+}
+
 // Total length of a polyline of [lat, lng] points in meters. 0 when fewer
 // than two points.
 export function polylineLength(points: LatLng[]): number {

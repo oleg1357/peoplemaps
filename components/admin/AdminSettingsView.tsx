@@ -626,6 +626,22 @@ export default function AdminSettingsView({
             <option value="cycling">Cycling — cycleways</option>
           </select>
         </AdminField>
+        <AdminField label="Pin shape">
+          <select
+            className={selectInputCls}
+            value={draft.markerShape ?? "circle"}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                markerShape: e.target.value as "circle" | "square" | "dot",
+              })
+            }
+          >
+            <option value="circle">Circle</option>
+            <option value="square">Square</option>
+            <option value="dot">Dot (small)</option>
+          </select>
+        </AdminField>
         <AdminField label="Pin size">
           <select
             className={selectInputCls}
@@ -647,6 +663,34 @@ export default function AdminSettingsView({
             checked={draft.markerLabels ?? false}
             onCheckedChange={(c) => setDraft({ ...draft, markerLabels: c })}
             label="Show spot names beside the pins"
+          />
+        </div>
+        <div className="col-span-full">
+          <ToggleRow
+            checked={draft.statusRing ?? false}
+            onCheckedChange={(c) => setDraft({ ...draft, statusRing: c })}
+            label="Ring each pin by its status"
+          />
+        </div>
+        <div className="col-span-full">
+          <ToggleRow
+            checked={draft.zoneLabels ?? false}
+            onCheckedChange={(c) => setDraft({ ...draft, zoneLabels: c })}
+            label="Show zone names on the map"
+          />
+        </div>
+        <div className="col-span-full">
+          <ToggleRow
+            checked={draft.routeArrows ?? true}
+            onCheckedChange={(c) => setDraft({ ...draft, routeArrows: c })}
+            label="Show direction arrows on routes"
+          />
+        </div>
+        <div className="col-span-full">
+          <ToggleRow
+            checked={draft.showLegend ?? true}
+            onCheckedChange={(c) => setDraft({ ...draft, showLegend: c })}
+            label="Show the choropleth legend"
           />
         </div>
         <AdminField label="Default spot sort">

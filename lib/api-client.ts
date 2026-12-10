@@ -571,6 +571,11 @@ export interface CreateMapInput {
   defaultMarkerColor?: string;
   markerSize?: "small" | "medium" | "large" | null;
   markerLabels?: boolean | null;
+  markerShape?: "circle" | "square" | "dot" | null;
+  statusRing?: boolean | null;
+  zoneLabels?: boolean | null;
+  routeArrows?: boolean | null;
+  showLegend?: boolean | null;
   openFitsSpots?: boolean | null;
   scrollZoom?: boolean | null;
   showZoomControl?: boolean | null;
