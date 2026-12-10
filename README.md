@@ -73,7 +73,8 @@ Open http://localhost:3000. All data is seeded into `localStorage` in demo mode.
 `npm test` runs the Vitest suite in `lib/*.test.ts`: the geodesy (point in
 polygon/circle, zone aggregation, area/length, self-intersection, snapping,
 simplification), the colour ramps/legend, the role capabilities, the marker
-catalog and the GeoJSON import. `npm run test:e2e` drives the demo in a browser (Playwright, `e2e/`):
+catalog, the GeoJSON import, the road routing (URL, response parsing, time)
+and the plan's map-quota messages. `npm run test:e2e` drives the demo in a browser (Playwright, `e2e/`):
 the home page, the demo sign-in and its notifications, a spot deep link with a
 review, the shape panel opened from the Layers list, and the dashboard's Map
 admin tab. `npx tsc --noEmit` type-checks the whole app, and
@@ -108,8 +109,8 @@ bell has something to show.
 app/            Next.js pages and API routes
 components/     React components (map, sidebar, reviews, forms, shape panel, ...)
 lib/            data model, localStorage store, API client, auth/theme context,
-                geodesy + colour ramps (+ their Vitest suites), notifications,
-                dialog focus handling, image downscaling
+                geodesy + colour ramps + routing (+ their Vitest suites),
+                notifications, dialog focus handling, image downscaling
 e2e/            Playwright end-to-end tests of the demo flows
 sanity/         Sanity Studio schemas and config
 ```

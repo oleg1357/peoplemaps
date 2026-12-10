@@ -1053,6 +1053,13 @@
   border-radius: var(--radius);
 }
 
+/* The welcome note and an announcement sit over the map (on a phone right
+   across it): they are read-only, so map clicks go through them. */
+.map-welcome,
+.map-announcement {
+  pointer-events: none;
+}
+
 .map-submit-msg {
   position: absolute;
   z-index: 9998;

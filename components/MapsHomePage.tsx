@@ -2065,7 +2065,7 @@ export function MapsHomePage({
 
   return (
     <div
-      className={`map-container ${drawMode || measureMode ? "drawing" : ""} ${selected ? "spot-open" : ""} ${shapeSelected ? "shape-open" : ""} ${layersOpen ? "layers-open" : ""} ${adding || drawMode || measureMode ? "form-open" : ""} ${formCardOpen ? "form-card-open" : ""}`}
+      className={`map-container ${drawMode || measureMode ? "drawing" : ""} ${selected ? "spot-open" : ""} ${shapeSelected ? "shape-open" : ""} ${layersOpen ? "layers-open" : ""} ${adding || drawMode || measureMode ? "form-open" : ""} ${formCardOpen ? "form-card-open" : ""} ${measureMode || dir.mode ? "measure-open" : ""}`}
     >
       {/* Screen readers hear a saved contribution or a drawing error, which
           otherwise only show up as a visual message on the map. */}

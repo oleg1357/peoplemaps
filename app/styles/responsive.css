@@ -380,8 +380,17 @@
     max-height: 74vh;
   }
 
+  /* The readout card keeps clear of the icon rail on the right, and the tag/
+     rating filters step aside while it is open: a phone has room for one. */
   .measure-card-wrap {
-    width: calc(100vw - 16px);
+    left: 8px;
+    right: auto;
+    width: calc(100vw - 76px);
+    transform: none;
     bottom: 84px;
+  }
+
+  .map-container.measure-open .map-filter-bar {
+    display: none;
   }
 }

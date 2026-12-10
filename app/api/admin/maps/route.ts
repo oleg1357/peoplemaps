@@ -12,6 +12,7 @@ import {
   FREE_PUBLIC_MAP_LIMIT,
   quotaMessage,
 } from "@/lib/plan";
+import { isRouteProfile } from "@/lib/routing";
 import { MAP_PROJECTION } from "@/sanity/lib/queries";
 import { serverClient, writeClient } from "@/sanity/lib/client";
 import { getServerSupabase } from "@/lib/supabase-server";
@@ -217,10 +218,8 @@ export async function POST(req: Request) {
   const showZoomControl = toBool(body.showZoomControl) !== false;
   const showScale = toBool(body.showScale);
   const units = body.units === "imperial" ? "imperial" : "metric";
-  const routeProfile = ["driving", "walking", "cycling"].includes(
-    String(body.routeProfile)
-  )
-    ? String(body.routeProfile)
+  const routeProfile = isRouteProfile(body.routeProfile)
+    ? body.routeProfile
     : "driving";
   const showFilters = toBool(body.showFilters) !== false;
   const showRail = toBool(body.showRail) !== false;
@@ -609,7 +608,7 @@ export async function PATCH(req: Request) {
   if (input.routeProfile !== undefined) {
     if (
       input.routeProfile !== null &&
-      !["driving", "walking", "cycling"].includes(String(input.routeProfile))
+      !isRouteProfile(input.routeProfile)
     ) {
       return json({ error: "Invalid directions profile." }, { status: 400 });
     }

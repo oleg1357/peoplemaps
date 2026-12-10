@@ -21,6 +21,8 @@ ${SITE_NAME} is a collaborative, community-managed map of local places. Anyone c
 - Each spot can be marked open, closed or unknown by the community.
 - A map is a themed, community-managed collection of spots. Maps have a category and tags used for home-page discovery, a collaboration mode (anyone / logged-in / owner-only), marker styling, optional clustering, a welcome message and add-spot instructions.
 - Maps can also contain drawn zones (polygons/circles) and routes (polylines).
+- Directions between two points (or two spots) follow real roads from the public OSRM servers (drive, walk or cycle), and can be saved as a route.
+- A map's owner sets its look and rules: pin size and names, units, a scale bar, zoom buttons and wheel zoom, the filter card and the action rail, and whether visitors may change a spot's status or report a spot.
 - Maps can be public (viewable by anyone) or private (owner only).
 - A free account can own 2 public maps and 1 private map; Pro lifts both limits.
 - Users can create accounts to save favourites, watch spots and contribute.
