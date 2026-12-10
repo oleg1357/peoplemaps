@@ -99,6 +99,37 @@ export const map = defineType({
         rule.regex(/^#[0-9a-fA-F]{3,8}$/, { name: "hex color" }),
     }),
     defineField({
+      name: "markerSize",
+      title: "Pin size",
+      type: "string",
+      description:
+        "How large the pins are on the map. Small keeps a dense map readable; large makes a sparse one easier to hit.",
+      initialValue: "medium",
+      options: {
+        list: [
+          { title: "Small (30 px)", value: "small" },
+          { title: "Medium (38 px)", value: "medium" },
+          { title: "Large (46 px)", value: "large" },
+        ],
+      },
+    }),
+    defineField({
+      name: "markerLabels",
+      title: "Show spot names beside the pins",
+      type: "boolean",
+      description:
+        "Each pin keeps its spot's name beside it, so a map reads without hovering. The full card still opens on click.",
+      initialValue: false,
+    }),
+    defineField({
+      name: "openFitsSpots",
+      title: "Open framed on every spot",
+      type: "boolean",
+      description:
+        "Open the map zoomed so all of its spots fit, instead of the default center + zoom.",
+      initialValue: false,
+    }),
+    defineField({
       name: "welcomeMessage",
       title: "Welcome message",
       description: "Short banner shown on the map for visitors.",

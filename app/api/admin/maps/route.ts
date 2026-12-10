@@ -206,6 +206,13 @@ export async function POST(req: Request) {
   const defaultMarkerColor = hasValidColor(body.defaultMarkerColor)
     ? String(body.defaultMarkerColor)
     : DEFAULT_MARKER.color;
+  const markerSize = ["small", "medium", "large"].includes(
+    String(body.markerSize)
+  )
+    ? String(body.markerSize)
+    : "medium";
+  const markerLabels = toBool(body.markerLabels);
+  const openFitsSpots = toBool(body.openFitsSpots);
   const maxPhotos =
     Number.isFinite(Number(body.maxPhotosPerSpot))
       ? Math.max(0, Math.min(12, Number(body.maxPhotosPerSpot)))
@@ -255,6 +262,9 @@ export async function POST(req: Request) {
       accentColor,
       defaultMarker,
       defaultMarkerColor,
+      markerSize,
+      markerLabels,
+      openFitsSpots,
       welcomeMessage: String(body.welcomeMessage ?? ""),
       submissionNote: String(body.submissionNote ?? ""),
       maxPhotosPerSpot: maxPhotos,
@@ -544,7 +554,17 @@ export async function PATCH(req: Request) {
     }
     patch.defaultSpotSort = String(input.defaultSpotSort);
   }
-  for (const key of ["defaultLayerSpots", "defaultLayerZones", "defaultLayerRoutes", "defaultLayerHeat", "defaultLayerChoropleth", "zoomToUser", "showOnHomepage"] as const) {
+  if (input.markerSize !== undefined) {
+    if (
+      input.markerSize !== null &&
+      !["small", "medium", "large"].includes(String(input.markerSize))
+    ) {
+      return json({ error: "Invalid pin size." }, { status: 400 });
+    }
+    patch.markerSize =
+      input.markerSize === null ? null : String(input.markerSize);
+  }
+  for (const key of ["defaultLayerSpots", "defaultLayerZones", "defaultLayerRoutes", "defaultLayerHeat", "defaultLayerChoropleth", "zoomToUser", "showOnHomepage", "markerLabels", "openFitsSpots"] as const) {
     if (input[key] !== undefined) patch[key] = toBool(input[key]);
   }
   if (input.status !== undefined) {

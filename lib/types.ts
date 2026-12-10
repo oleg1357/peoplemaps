@@ -203,10 +203,17 @@ export interface MapDocument {
   isPublic?: "public" | "private";
   baseCenter?: { lat: number; lng: number };
   baseZoom?: number;
+  // Open the map framed on every spot instead of at the base center + zoom.
+  openFitsSpots?: boolean | null;
   // Map-owner settings
   accentColor?: string | null;
   defaultMarker?: string | null;
   defaultMarkerColor?: string | null;
+  // Pin look on the map: `markerSize` scales the pins (small keeps a dense
+  // map readable, large makes a sparse one easier to hit) and `markerLabels`
+  // keeps each spot's name beside its pin (the card still opens on click).
+  markerSize?: "small" | "medium" | "large" | null;
+  markerLabels?: boolean | null;
   welcomeMessage?: string | null;
   submissionNote?: string | null;
   maxPhotosPerSpot?: number | null;

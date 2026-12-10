@@ -74,3 +74,18 @@ export function sanitizeMarkerEmoji(emoji?: string | null): string | null {
 export function markerWrapClassName(selected = false): string {
   return selected ? "pm-marker-wrap selected" : "pm-marker-wrap";
 }
+
+// Pin sizes a map creator can pick between (see the map's `markerSize`).
+export type MarkerSizeName = "small" | "medium" | "large";
+
+export const MARKER_SIZES: Record<MarkerSizeName, number> = {
+  small: 30,
+  medium: 38,
+  large: 46,
+};
+
+// Pixels for a map's pin size; anything unset or unknown uses the default.
+export function markerSizePx(size?: string | null): number {
+  if (size === "small" || size === "large") return MARKER_SIZES[size];
+  return MARKER_SIZES.medium;
+}

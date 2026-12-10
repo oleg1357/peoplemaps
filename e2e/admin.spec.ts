@@ -25,4 +25,12 @@ test("the dashboard's Map admin tab lists maps and their moderation tools", asyn
   await page.getByRole("button", { name: "Create map" }).click();
   await expect(page.getByText("1 of 2 public maps")).toBeVisible();
   await expect(page.getByText("0 of 1 private maps")).toBeVisible();
+
+  // The map's pin options for creators live in its settings.
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByText("Pin size", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Show spot names beside the pins")
+  ).toBeVisible();
+  await expect(page.getByText("Open framed on every spot")).toBeVisible();
 });

@@ -564,6 +564,9 @@ export interface CreateMapInput {
   accentColor?: string;
   defaultMarker?: string;
   defaultMarkerColor?: string;
+  markerSize?: "small" | "medium" | "large" | null;
+  markerLabels?: boolean | null;
+  openFitsSpots?: boolean | null;
   welcomeMessage?: string;
   submissionNote?: string;
   maxPhotosPerSpot?: number;

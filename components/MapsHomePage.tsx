@@ -69,6 +69,7 @@ import {
   getMarkerColor,
   resolveMarker,
   makeMarkerDivIcon,
+  markerSizePx,
 } from "@/lib/markers";
 import { SpotTooltip } from "./SpotTooltip";
 import { compressImageFile } from "@/lib/images";
@@ -141,17 +142,55 @@ const markerIconCache = new Map<string, L.Icon | L.DivIcon>();
 function spotIconFor(
   emoji: string,
   color: string,
-  selected = false
+  selected = false,
+  size = 38
 ): L.Icon | L.DivIcon {
-  // A selected pin is its own cached icon, so Leaflet swaps the element only
-  // when a spot is opened or closed (and never on every render).
-  const key = `${emoji}:${color}:${selected ? "on" : "off"}`;
+  // A selected pin (and each pin size) is its own cached icon, so Leaflet
+  // swaps the element only when a spot is opened or closed (and never on
+  // every render).
+  const key = `${emoji}:${color}:${size}:${selected ? "on" : "off"}`;
   let icon = markerIconCache.get(key);
   if (!icon) {
-    icon = makeMarkerDivIcon(emoji, color, 38, selected);
+    icon = makeMarkerDivIcon(emoji, color, size, selected);
     markerIconCache.set(key, icon);
   }
   return icon;
+}
+
+// A spot's tooltip: the rich card, or just its name when the map keeps
+// labels beside the pins (a map-creator option, so a map reads without
+// hovering; the full card still opens on click).
+function SpotMarkerTooltip({
+  spot,
+  score,
+  labels,
+}: {
+  spot: Spot;
+  score: number | null;
+  labels: boolean;
+}) {
+  if (labels) {
+    return (
+      <Tooltip permanent direction="top" offset={[0, -12]} className="pm-label-tip">
+        <span className="pm-label">{spot.name}</span>
+      </Tooltip>
+    );
+  }
+  return (
+    <Tooltip direction="top" offset={[0, -12]}>
+      <SpotTooltip
+        name={spot.name}
+        street={spot.street}
+        city={spot.city}
+        status={spot.status}
+        score={score}
+        hint="Click to view details"
+        priceLevel={spot.priceLevel}
+        tags={spot.tags ?? undefined}
+        tip={spot.tip}
+      />
+    </Tooltip>
+  );
 }
 
 function FlyTo({ center }: { center: [number, number] | null }) {
@@ -184,28 +223,80 @@ function ViewWatcher({
   return null;
 }
 
-// "Show every spot": fit the map to those points, leaving the detail panel's
-// width out of the fitted area (read through a ref, so opening a spot after
-// fitting does not fit again).
+// Padding for a fit: the map's chrome (toolbar, filters, notes, detail panel,
+// rail, legend, attribution) sits over the map itself, so the spots have to
+// land in the clear area between it. Each inset is measured from the DOM and
+// capped, so a phone's stacked cards cannot squeeze the fit away; the pins
+// are anchored at their bottom, so their body and label sit above the point
+// the fit places.
+function fitOptions(map: L.Map, pinSize: number): L.FitBoundsOptions {
+  const box = map.getContainer().getBoundingClientRect();
+  const inset = (
+    edge: "top" | "right" | "bottom",
+    selectors: string[]
+  ): number => {
+    let value = 0;
+    for (const selector of selectors) {
+      for (const el of document.querySelectorAll(selector)) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        if (edge === "top") value = Math.max(value, r.bottom - box.top);
+        if (edge === "right") value = Math.max(value, box.right - r.left);
+        if (edge === "bottom") value = Math.max(value, box.bottom - r.top);
+      }
+    }
+    return value;
+  };
+  const rooms = pinSize + 22; // the pin body and its label, above the anchor
+  const top = Math.min(
+    box.height * 0.6,
+    Math.max(
+      16,
+      inset("top", [
+        "#map-controls",
+        ".map-filter-bar",
+        "#map-note",
+        "#map-spots-note",
+      ]) +
+        rooms
+    )
+  );
+  const right = Math.min(
+    box.width * 0.45,
+    Math.max(16, inset("right", [".map-rail", "#details"]) + pinSize / 2 + 12)
+  );
+  const bottom = Math.min(
+    box.height * 0.2,
+    Math.max(
+      16,
+      inset("bottom", [
+        ".choropleth-legend-wrap",
+        ".leaflet-control-attribution",
+      ]) + 12
+    )
+  );
+  return {
+    paddingTopLeft: [16 + pinSize / 2, top],
+    paddingBottomRight: [right, bottom],
+    maxZoom: 16,
+  };
+}
+
+// "Show every spot": fit the map to those points, in the area the chrome
+// leaves clear.
 function FitBounds({
   points,
-  panelOpen,
+  pinSize,
 }: {
   points: [number, number][] | null;
-  panelOpen: boolean;
+  pinSize: number;
 }) {
   const map = useMap();
-  const panelRef = useRef(panelOpen);
-  useEffect(() => {
-    panelRef.current = panelOpen;
-  }, [panelOpen]);
   useEffect(() => {
     if (!points || points.length === 0) return;
-    map.fitBounds(points, {
-      paddingTopLeft: [48, 48],
-      paddingBottomRight: [panelRef.current ? 412 : 48, 48],
-      maxZoom: 16,
-    });
+    map.fitBounds(points, fitOptions(map, pinSize));
+    // The pin size is read at fit time: changing it should not re-fit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [points, map]);
   return null;
 }
@@ -426,8 +517,9 @@ export function MapsHomePage({
     setDrawCenter(null);
     setDrawRadius("");
     setDrawEditing(null);
-    // Fly to the map's configured base center/zoom when switching maps.
-    if (baseCenter) {
+    // Fly to the map's configured base center/zoom when switching maps,
+    // unless it opens framed on its spots instead (the fit below wins).
+    if (baseCenter && !activeMap?.openFitsSpots) {
       viewTargetRef.current = {
         center: [baseCenter.lat, baseCenter.lng],
         zoom: baseZoom ?? ZOOM,
@@ -586,6 +678,10 @@ export function MapsHomePage({
   }, [showSpots, ratingFiltered, avgBySpot, activeMap?.defaultSpotSort]);
   const visibleZones = showZones ? zones : [];
   const visibleRoutes = showRoutes ? routes : [];
+
+  // Map-creator choices for the pins: their size, and names beside them.
+  const pinSize = markerSizePx(activeMap?.markerSize);
+  const labelsOn = activeMap?.markerLabels === true;
 
   // Choropleth overlay: zones are filled by a numeric `value` mapped onto a
   // color ramp. Values can be set manually (`zone.value`) or auto-derived from
@@ -787,6 +883,17 @@ export function MapsHomePage({
     },
     [openSpot]
   );
+
+  // A map can open framed on its spots instead of at the base center + zoom.
+  // Once per map: panning afterwards must not snap back to the frame.
+  const openedFitFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!activeMap?.openFitsSpots) return;
+    if (!activeMap._id || spots.length === 0) return;
+    if (openedFitFor.current === activeMap._id) return;
+    openedFitFor.current = activeMap._id;
+    setFitRequest(spots.map((s) => [s.lat, s.lng] as [number, number]));
+  }, [activeMap?.openFitsSpots, activeMap?._id, spots]);
 
   // A spot the search or the filters hide takes its panel with it: leaving
   // the panel open would describe a marker that is no longer on the map.
@@ -2303,23 +2410,16 @@ export function MapsHomePage({
                   icon={spotIconFor(
                     base.emoji,
                     s.markerColor ?? base.color ?? activeMap?.defaultMarkerColor ?? DEFAULT_MARKER.color,
-                    selected?._id === s._id
+                    selected?._id === s._id,
+                    pinSize
                   )}
                   eventHandlers={{ click: (e) => openSpotFromMarker(s, e) }}
                 >
-                  <Tooltip direction="top" offset={[0, -12]}>
-                    <SpotTooltip
-                      name={s.name}
-                      street={s.street}
-                      city={s.city}
-                      status={s.status}
-                      score={avgBySpot.get(s._id ?? "") ?? null}
-                      hint="Click to view details"
-                      priceLevel={s.priceLevel}
-                      tags={s.tags ?? undefined}
-                      tip={s.tip}
-                    />
-                  </Tooltip>
+                  <SpotMarkerTooltip
+                    spot={s}
+                    score={avgBySpot.get(s._id ?? "") ?? null}
+                    labels={labelsOn}
+                  />
                 </Marker>
               );
             })}
@@ -2334,23 +2434,16 @@ export function MapsHomePage({
                 icon={spotIconFor(
                   base.emoji,
                   s.markerColor ?? base.color ?? activeMap?.defaultMarkerColor ?? DEFAULT_MARKER.color,
-                  selected?._id === s._id
+                  selected?._id === s._id,
+                  pinSize
                 )}
                 eventHandlers={{ click: (e) => openSpotFromMarker(s, e) }}
               >
-                <Tooltip direction="top" offset={[0, -12]}>
-                  <SpotTooltip
-                    name={s.name}
-                    street={s.street}
-                    city={s.city}
-                    status={s.status}
-                    score={avgBySpot.get(s._id ?? "") ?? null}
-                    hint="Click to view details"
-                    priceLevel={s.priceLevel}
-                    tags={s.tags ?? undefined}
-                    tip={s.tip}
-                  />
-                </Tooltip>
+                <SpotMarkerTooltip
+                  spot={s}
+                  score={avgBySpot.get(s._id ?? "") ?? null}
+                  labels={labelsOn}
+                />
               </Marker>
             );
           })
@@ -2519,7 +2612,7 @@ export function MapsHomePage({
           <Marker position={userLocation} icon={userIcon} />
         )}
         <ViewWatcher onMove={onMapMove} />
-        <FitBounds points={fitRequest} panelOpen={!!selected} />
+        <FitBounds points={fitRequest} pinSize={pinSize} />
         <SpotsInView
           truncated={mapData.spotsTruncated === true}
           onView={loadSpotsInView}

@@ -302,6 +302,13 @@ export default function AdminSettingsView({
             onChange={(e) => setDraft({ ...draft, baseZoom: Number(e.target.value) })}
           />
         </AdminField>
+        <div className="col-span-full">
+          <ToggleRow
+            checked={draft.openFitsSpots ?? false}
+            onCheckedChange={(c) => setDraft({ ...draft, openFitsSpots: c })}
+            label="Open framed on every spot"
+          />
+        </div>
         <AdminField label="Max photos per spot (0-12)">
           <Input
             type="number"
@@ -581,6 +588,29 @@ export default function AdminSettingsView({
             <option value="dark">Dark</option>
           </select>
         </AdminField>
+        <AdminField label="Pin size">
+          <select
+            className={selectInputCls}
+            value={draft.markerSize ?? "medium"}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                markerSize: e.target.value as "small" | "medium" | "large",
+              })
+            }
+          >
+            <option value="small">Small (30 px) — dense maps</option>
+            <option value="medium">Medium (38 px)</option>
+            <option value="large">Large (46 px) — sparse maps</option>
+          </select>
+        </AdminField>
+        <div className="col-span-full">
+          <ToggleRow
+            checked={draft.markerLabels ?? false}
+            onCheckedChange={(c) => setDraft({ ...draft, markerLabels: c })}
+            label="Show spot names beside the pins"
+          />
+        </div>
         <AdminField label="Default spot sort">
           <select
             className={selectInputCls}

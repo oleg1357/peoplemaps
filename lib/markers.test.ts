@@ -4,7 +4,9 @@ import {
   MARKER_COLORS,
   MARKER_PRESETS,
   getMarkerColor,
+  MARKER_SIZES,
   hasValidColor,
+  markerSizePx,
   markerWrapClassName,
   resolveMarker,
   sanitizeMarkerEmoji,
@@ -63,5 +65,15 @@ describe("markerWrapClassName", () => {
     expect(markerWrapClassName()).toBe("pm-marker-wrap");
     expect(markerWrapClassName(false)).toBe("pm-marker-wrap");
     expect(markerWrapClassName(true)).toBe("pm-marker-wrap selected");
+  });
+});
+
+describe("markerSizePx", () => {
+  it("maps the three pin sizes and falls back to medium", () => {
+    expect(markerSizePx("small")).toBe(MARKER_SIZES.small);
+    expect(markerSizePx("medium")).toBe(MARKER_SIZES.medium);
+    expect(markerSizePx("large")).toBe(MARKER_SIZES.large);
+    expect(markerSizePx(null)).toBe(MARKER_SIZES.medium);
+    expect(markerSizePx("huge")).toBe(MARKER_SIZES.medium);
   });
 });
