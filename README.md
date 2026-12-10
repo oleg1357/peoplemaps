@@ -87,7 +87,9 @@ writes one GeoJSON file per map to `public/osm/*.json` (also seeded into the
 demo maps, so they open populated). Import them again through **Map admin →
 Import GeoJSON** (each file is one map) or over the admin API. The data is ©
 OpenStreetMap contributors, ODbL 1.0 — the graffiti map keeps its curated
-spots, because OSM maps only one mural in Copenhagen.
+spots, because OSM maps only one mural in Copenhagen. Each demo map opens
+centered on its places (the median of its spots, zoom 13) with small pins and
+clustering on, so a filled map reads at once.
 
 ### In the demo
 
