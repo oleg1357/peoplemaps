@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { error, withDb } from "@/lib/api";
 import { getAdminContext, canOnMap, getMap } from "@/lib/admin";
 import { COLLECTIONS } from "@/lib/mongodb";
+import { polylineLength } from "@/lib/geo";
 import type { Spot, Zone, Route, GeoPoint } from "@/lib/types";
 
 // GeoJSON / CSV export of everything on a map (spots, zones, routes). Access
@@ -50,39 +51,123 @@ const spotProps = (s: Spot) => ({
   createdAt: s.createdAt,
 });
 
-const CSV_HEADERS = "id,name,street,city,zip,lat,lng,status,price_level,hours,tags,tip,moderation,hidden,marker,marker_color,created_by,created_at";
+// One table for all three kinds: `type` says what a row is, and the columns a
+// kind does not use stay empty. Spots come first, then zones, then routes.
+const CSV_COLUMNS = [
+  "type",
+  "id",
+  "name",
+  "street",
+  "city",
+  "zip",
+  "lat",
+  "lng",
+  "status",
+  "price_level",
+  "hours",
+  "tags",
+  "tip",
+  "shape",
+  "radius",
+  "value",
+  "value_count",
+  "length_m",
+  "points",
+  "color",
+  "moderation",
+  "hidden",
+  "marker",
+  "marker_color",
+  "created_by",
+  "created_at",
+] as const;
+
+const CSV_HEADERS = CSV_COLUMNS.join(",");
+
+type CsvCell = string | number | boolean | null | undefined;
+type CsvColumn = (typeof CSV_COLUMNS)[number];
 
 function csvEscape(v: unknown): string {
   const s = String(v ?? "");
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-function toCsv(spots: Spot[]): string {
-  const rows = spots.map((s) =>
-    [
-      String(s._id ?? ""),
-      s.name,
-      s.street,
-      s.city,
-      s.zip,
-      s.lat,
-      s.lng,
-      s.status ?? "unknown",
-      s.priceLevel ?? "",
-      s.hoursNote ?? "",
-      (s.tags ?? []).join(", "),
-      s.tip ?? "",
-      s.moderation ?? "visible",
-      Boolean(s.hidden),
-      s.marker ?? "",
-      s.markerColor ?? "",
-      s.createdBy ?? "",
-      s.createdAt,
-    ]
-      .map(csvEscape)
-      .join(",")
-  );
-  return [CSV_HEADERS, ...rows].join("\r\n");
+// Lay the fields out in CSV_COLUMNS order, so a column cannot drift.
+function csvRow(fields: Partial<Record<CsvColumn, CsvCell>>): CsvCell[] {
+  return CSV_COLUMNS.map((c) => fields[c]);
+}
+
+// "lat lng;lat lng" — compact enough for a cell, exact to ~10 cm.
+function encodePoints(points: GeoPoint[] | null | undefined): string {
+  return (points ?? [])
+    .map(([lat, lng]) => `${lat.toFixed(6)} ${lng.toFixed(6)}`)
+    .join(";");
+}
+
+function toCsv(spots: Spot[], zones: Zone[], routes: Route[]): string {
+  const rows: CsvCell[][] = [
+    ...spots.map((s) =>
+      csvRow({
+        type: "spot",
+        id: s._id,
+        name: s.name,
+        street: s.street,
+        city: s.city,
+        zip: s.zip,
+        lat: s.lat,
+        lng: s.lng,
+        status: s.status ?? "unknown",
+        price_level: s.priceLevel,
+        hours: s.hoursNote,
+        tags: (s.tags ?? []).join(", "),
+        tip: s.tip,
+        marker: s.marker,
+        marker_color: s.markerColor,
+        moderation: s.moderation ?? "visible",
+        hidden: Boolean(s.hidden),
+        created_by: s.createdBy,
+        created_at: s.createdAt,
+      }),
+    ),
+    ...zones.map((z) =>
+      csvRow({
+        type: "zone",
+        id: z._id,
+        name: z.name,
+        shape: z.shape,
+        // A circle's centre goes in the lat/lng columns; polygons use points.
+        lat: z.center?.[0],
+        lng: z.center?.[1],
+        radius: z.shape === "circle" ? z.radius : undefined,
+        value: z.value,
+        value_count: z.valueCount,
+        points: encodePoints(z.points),
+        color: z.color,
+        moderation: z.moderation ?? "visible",
+        hidden: Boolean(z.hidden),
+        created_by: z.createdBy,
+        created_at: z.createdAt,
+      }),
+    ),
+    ...routes.map((r) => {
+      const points = r.points ?? [];
+      return csvRow({
+        type: "route",
+        id: r._id,
+        name: r.name,
+        lat: points[0]?.[0],
+        lng: points[0]?.[1],
+        length_m: points.length > 1 ? Math.round(polylineLength(points)) : undefined,
+        points: encodePoints(points),
+        color: r.color,
+        moderation: r.moderation ?? "visible",
+        hidden: Boolean(r.hidden),
+        created_by: r.createdBy,
+        created_at: r.createdAt,
+      });
+    }),
+  ];
+  return [CSV_HEADERS, ...rows.map((cells) => cells.map(csvEscape).join(","))].join("\r\n");
 }
 
 // GET /api/admin/maps/export?mapId=<mapId>&format=geojson|csv
@@ -105,17 +190,6 @@ export async function GET(req: Request) {
       .find({ mapId })
       .sort({ createdAt: -1 })
       .toArray();
-
-    if (format === "csv") {
-      const body = toCsv(spots);
-      return new NextResponse(body, {
-        headers: {
-          "Content-Type": "text/csv; charset=utf-8",
-          "Content-Disposition": `attachment; filename="${base}.csv"`,
-        },
-      });
-    }
-
     const zones = await db
       .collection<Zone>(COLLECTIONS.zones)
       .find({ mapId })
@@ -124,6 +198,16 @@ export async function GET(req: Request) {
       .collection<Route>(COLLECTIONS.routes)
       .find({ mapId })
       .toArray();
+
+    if (format === "csv") {
+      const body = toCsv(spots, zones, routes);
+      return new NextResponse(body, {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${base}.csv"`,
+        },
+      });
+    }
 
     const features: unknown[] = spots.map((s) => ({
       type: "Feature",

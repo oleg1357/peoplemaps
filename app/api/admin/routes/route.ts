@@ -3,6 +3,7 @@ import { COLLECTIONS } from "@/lib/mongodb";
 import { withDb, json, error, toObjectId, byIdFilter } from "@/lib/api";
 import { getAdminContext, canOnMap } from "@/lib/admin";
 import { logActivity } from "@/lib/activity";
+import { notifyModeration } from "@/lib/notifications";
 import type { Route, ModerationStatus } from "@/lib/types";
 
 // Admin-only routes for route management. Access mirrors spots: the map owner,
@@ -45,7 +46,9 @@ export async function PATCH(req: Request) {
     if (!oid) return error("Invalid route id");
 
     const col = db.collection<Route>(COLLECTIONS.routes);
-    const existing = await col.findOne(byIdFilter<Route>(oid), { projection: { mapId: 1, name: 1 } });
+    const existing = await col.findOne(byIdFilter<Route>(oid), {
+      projection: { mapId: 1, name: 1, createdBy: 1 },
+    });
     if (!existing) return error("Route not found", 404);
 
     const need: "approve" | "moderate" =
@@ -79,6 +82,7 @@ export async function PATCH(req: Request) {
     if (description !== undefined) {
       set.description = description === null ? null : String(description).slice(0, 300);
     }
+    if (Object.keys(set).length > 0) set.updatedAt = new Date().toISOString();
 
     if (Object.keys(set).length === 0) return error("Nothing to update");
 
@@ -102,6 +106,18 @@ export async function PATCH(req: Request) {
     });
 
     await col.updateOne(byIdFilter<Route>(oid), { $set: set });
+
+    // Let the contributor know their route was approved or rejected.
+    await notifyModeration(
+      "route",
+      {
+        _id: routeId,
+        mapId: existing.mapId,
+        name: existing.name,
+        createdBy: existing.createdBy,
+      },
+      moderation ?? undefined
+    );
     return json({ ok: true });
   });
 }

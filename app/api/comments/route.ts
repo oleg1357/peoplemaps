@@ -2,6 +2,7 @@ import { COLLECTIONS } from "@/lib/mongodb";
 import { withDb, json, error, rateLimitByIp } from "@/lib/api";
 import { getAdminContext, getMap, canContribute } from "@/lib/admin";
 import { isBannedOnMap } from "@/lib/api";
+import { notifyReviewReply } from "@/lib/notifications";
 import type { Filter } from "mongodb";
 import type { ReviewComment, Review, Spot } from "@/lib/types";
 
@@ -72,6 +73,13 @@ export async function POST(req: Request) {
       if (!parent) return error("Parent comment not found.");
     }
     const result = await col.insertOne(comment);
+    // A comment on a review is news for the review's author.
+    await notifyReviewReply({
+      review: { _id: review._id, user_fk: review.user_fk },
+      spot: { _id: spot._id, mapId: spot.mapId, name: spot.name },
+      replierId: ctx.userId,
+      replierName: comment.authorName,
+    });
     return json({ ...comment, _id: result.insertedId }, { status: 201 });
   });
 }

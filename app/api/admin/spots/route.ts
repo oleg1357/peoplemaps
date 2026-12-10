@@ -3,6 +3,7 @@ import { COLLECTIONS } from "@/lib/mongodb";
 import { withDb, json, error, toObjectId, byIdFilter } from "@/lib/api";
 import { getAdminContext, canOnMap } from "@/lib/admin";
 import { logActivity } from "@/lib/activity";
+import { notifyModeration } from "@/lib/notifications";
 import { sanitizeMarkerEmoji, hasValidColor } from "@/lib/markers-data";
 import type { Spot, ModerationStatus } from "@/lib/types";
 
@@ -66,7 +67,9 @@ export async function PATCH(req: Request) {
     if (!oid) return error("Invalid spot id");
 
     const col = db.collection<Spot>(COLLECTIONS.spots);
-    const existing = await col.findOne(byIdFilter<Spot>(oid), { projection: { mapId: 1, name: 1 } });
+    const existing = await col.findOne(byIdFilter<Spot>(oid), {
+      projection: { mapId: 1, name: 1, createdBy: 1 },
+    });
     if (!existing) return error("Spot not found", 404);
 
     // Approving/rejecting needs the "approve" capability; hiding and editing
@@ -144,6 +147,18 @@ export async function PATCH(req: Request) {
     if (Object.keys(set).length === 0) return error("Nothing to update");
 
     await col.updateOne(byIdFilter<Spot>(oid), { $set: set });
+
+    // Let the contributor know their spot was approved or rejected.
+    await notifyModeration(
+      "spot",
+      {
+        _id: spotId,
+        mapId: existing.mapId,
+        name: existing.name,
+        createdBy: existing.createdBy,
+      },
+      moderation ?? undefined
+    );
 
     const action = moderation === "approved"
       ? "spot.approve"

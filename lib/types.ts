@@ -67,20 +67,51 @@ export interface ReviewComment {
   date: string;
 }
 
+// A notification for one contributor: their spot/zone/route went through
+// moderation, or someone replied to their review. Only the recipient reads it
+// (GET /api/notifications), and it is written by the moderation/reply routes.
+export type NotificationKind =
+  | "spot.approved"
+  | "spot.rejected"
+  | "zone.approved"
+  | "zone.rejected"
+  | "route.approved"
+  | "route.rejected"
+  | "review.reply";
+
+export interface NotificationEntry {
+  _id?: string;
+  userId: string; // the recipient's supabase user id
+  mapId: string;
+  kind: NotificationKind;
+  targetType: "spot" | "zone" | "route" | "review";
+  targetId: string;
+  targetName?: string | null; // spot/zone/route name, or the spot of a review
+  message: string;
+  // In-app deep link, e.g. "/map?map=<mapId>&spot=<spotId>".
+  href?: string | null;
+  read?: boolean;
+  createdAt: string; // ISO timestamp
+}
+
 export interface SpotPhoto {
   _id?: string;
   spotId: string;
-  dataUrl: string;
+  // A hosted image URL (Sanity's CDN in backend mode) — the bytes live in the
+  // asset store, not in Mongo. Demo mode falls back to a `dataUrl`.
+  url?: string | null;
+  dataUrl?: string | null;
   uploader_fk?: string | null;
   date: string;
 }
 
 // Lightweight photo descriptor used in list payloads (e.g. /api/map-data).
-// The image bytes (`dataUrl`) are not shipped here — they are fetched per spot
-// on demand so maps with many photos stay cheap to load.
+// The demo's base64 `dataUrl` is not shipped here (the bytes are fetched per
+// spot on demand); a hosted `url` is small and stays, so thumbnails load.
 export interface SpotPhotoMeta {
   _id?: string;
   spotId: string;
+  url?: string | null;
   date: string;
 }
 
@@ -107,9 +138,13 @@ export interface Zone {
   description?: string | null;
   createdBy?: string | null; // supabase user id
   createdAt: string;
+  // Last content change (create, edit, or a redraw) — mirrors Spot.
+  updatedAt?: string | null;
   // Moderation mirrors Spot so zones can be approved/rejected/hidden later.
   moderation?: ModerationStatus;
   hidden?: boolean;
+  reviewedBy?: string | null; // supabase user id of the reviewer
+  reviewedAt?: string | null;
 }
 
 // A path/route on the map (polyline). Belongs to a Sanity map via mapId.
@@ -122,9 +157,12 @@ export interface Route {
   description?: string | null;
   createdBy?: string | null; // supabase user id
   createdAt: string;
+  updatedAt?: string | null;
   // Moderation mirrors Spot so routes can be approved/rejected/hidden later.
   moderation?: ModerationStatus;
   hidden?: boolean;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
 }
 
 export interface ReviewVote {

@@ -3,20 +3,33 @@
   --green: #61c67a;
   --green-light: #7af482;
   --green-dark: #3fae5c;
-  --ink: #131b23;
-  --muted: #6b7280;
+  /* Text-weight green (tokens used for filled buttons stay on --green-dark,
+     whose #fff label would lose contrast if it flipped lighter). */
+  --green-text: #2f8f4c;
+  --ink: #111a17;
+  --muted: #6a766f;
   --surface: #ffffff;
-  --surface-2: #fafbfb;
-  --chip: #f4f6f5;
-  --bg: #f5f7f6;
-  --border: #e6e9e7;
-  --shadow-sm: 0 1px 2px rgba(19, 27, 35, 0.06), 0 1px 3px rgba(19, 27, 35, 0.08);
-  --shadow-md: 0 6px 16px rgba(19, 27, 35, 0.1);
-  --shadow-lg: 0 12px 32px rgba(19, 27, 35, 0.16);
-  --glass: rgba(255, 255, 255, 0.86);
+  --surface-2: #f7faf8;
+  --chip: #eef4f0;
+  --bg: #f4f7f5;
+  --border: #e2e8e4;
+  --border-strong: #cfd8d2;
+  --ring: rgba(97, 198, 122, 0.42);
+  --shadow-sm: 0 1px 2px rgba(17, 26, 23, 0.05), 0 1px 3px rgba(17, 26, 23, 0.05);
+  --shadow-md: 0 2px 6px rgba(17, 26, 23, 0.05), 0 10px 24px rgba(17, 26, 23, 0.08);
+  --shadow-lg: 0 4px 10px rgba(17, 26, 23, 0.06), 0 20px 44px rgba(17, 26, 23, 0.14);
+  --glass: rgba(255, 255, 255, 0.82);
   --glass-solid: rgba(255, 255, 255, 0.94);
-  --radius: 0;
-  --radius-lg: 0;
+  /* One radius scale for every surface: controls use --radius-sm, cards and
+     panels --radius-lg, and chips/pills sit on --radius-pill. */
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
+  --radius-pill: 999px;
+  --ease: cubic-bezier(0.22, 0.68, 0.24, 1);
+  --dur: 0.18s;
   --header-h: 60px;
   --font: "Avenir", "Helvetica Neue", Arial, sans-serif;
   --success: #2f9d52;
@@ -42,12 +55,17 @@
   --chip: #26302b;
   --bg: #12171a;
   --border: #2d3731;
+  --border-strong: #3a463f;
+  --glass: rgba(24, 31, 28, 0.82);
+  --glass-solid: rgba(24, 31, 28, 0.94);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.55);
-  --glass: rgba(27, 34, 31, 0.85);
-  --glass-solid: rgba(27, 34, 31, 0.96);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.4), 0 10px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 4px 10px rgba(0, 0, 0, 0.45), 0 20px 44px rgba(0, 0, 0, 0.55);
   --warning: #e3b54f;
+  /* Status text reads on the dark surfaces too (chips, status lines). */
+  --green-text: #8ee0a2;
+  --success: #7ddb95;
+  --danger: #f08d86;
   --error: #f28b82;
   --error-bg: rgba(214, 69, 61, 0.18);
   --error-border: rgba(214, 69, 61, 0.45);
@@ -72,6 +90,10 @@ body {
 .app-root {
   height: 100%;
   min-height: 100vh;
+  /* Own block formatting context: the map's top margin must not collapse
+     through this element onto <body>, which pushed the whole app down by the
+     header height and gave every page a 60px scroll. */
+  display: flow-root;
 }
 
 a {
@@ -95,6 +117,16 @@ a {
   padding-top: var(--header-h);
   box-sizing: border-box;
   overflow-y: auto;
+  /* A soft green wash behind every page, strongest at the top. */
+  background:
+    radial-gradient(1200px 520px at 50% -10%, rgba(97, 198, 122, 0.12), transparent 72%),
+    var(--bg);
+}
+
+[data-theme="dark"] .page {
+  background:
+    radial-gradient(1200px 520px at 50% -10%, rgba(97, 198, 122, 0.1), transparent 72%),
+    var(--bg);
 }
 
 .map-container {
@@ -104,10 +136,13 @@ a {
   position: relative;
 }
 
+/* `.flex` is only a fallback for the plain-CSS layout blocks below. It must not
+   set flex-direction/justify-content: those are the flex defaults anyway, and
+   setting them here overrode Tailwind's `flex-col`/`justify-center` utilities
+   (same specificity, later file) — which turned every Tailwind column into a row.
+   For the row layouts this was written for, the defaults already do the job. */
 .flex {
   display: flex;
-  flex-direction: row;
-  justify-content: flex-start;
 }
 
 .muted {

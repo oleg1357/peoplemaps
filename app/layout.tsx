@@ -23,10 +23,18 @@ import {
   SITE_OG_IMAGE,
   siteUrl,
 } from "@/lib/site";
-import { Geist } from "next/font/google";
+import localFont from "next/font/local";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({subsets:['latin'],variable:'--font-sans'});
+// Geist (variable, latin) is self-hosted in app/fonts, so a build needs no
+// network and no Google Fonts request at runtime. SIL Open Font License 1.1 —
+// see app/fonts/OFL.txt, from https://github.com/vercel/geist-font.
+const geist = localFont({
+  src: "./fonts/Geist-Variable.woff2",
+  weight: "100 900",
+  variable: "--font-sans",
+  display: "swap",
+});
 
 const origin = siteUrl();
 

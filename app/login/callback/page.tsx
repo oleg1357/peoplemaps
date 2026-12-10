@@ -8,7 +8,7 @@ export default function LoginCallback() {
   const router = useRouter();
 
   useEffect(() => {
-    // The middleware exchanges the OAuth code for a session cookie and sets
+    // The proxy exchanges the OAuth code for a session cookie and sets
     // the supabase.auth.token cookie chain. Redirect home where the
     // AuthContext hydrates the session.
     router.replace("/");

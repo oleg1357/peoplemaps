@@ -56,6 +56,7 @@ export const COLLECTIONS = {
   zones: "zones",
   routes: "routes",
   activityLog: "activity_log",
+  notifications: "notifications",
   reports: "reports",
   bans: "bans",
   mapRules: "map_rules",

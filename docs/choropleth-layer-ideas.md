@@ -2,7 +2,8 @@
 
 **Status: implemented** — auto-aggregated zone values, map-level ramp settings,
 value capture in the draw form, a real layer panel and a heatmap layer have all
-landed since. The remaining follow-ups are admin UI surfaces (below).
+landed since, as did the admin surfaces and save-time auto-values. What's left is
+listed at the bottom.
 
 **Source inspiration:** Reddit r/copenhagen post — "Made a map of what rent
 actually costs in every [neighborhood] in Copenhagen"
@@ -80,8 +81,16 @@ onto a color ramp.
 
 ## Remaining gaps / follow-ups
 
-- Admin zone moderation views do not yet surface the new `value*` fields.
-- The per-map ramp/metric settings are not editable from the admin "edit map"
-  form (they are set in Sanity today), and new zones drawn on the map inherit
-  no auto-value until the next aggregation pass.
+- Admin zone rows now show and edit the `value*` fields (`ZoneAdminRow`:
+  a value · reports chip, "value as of" in the row, plus Value / Reports
+  inputs in the edit form, served by `PATCH /api/admin/zones`).
+- Zones drawn or measured with no value typed are stamped with the
+  auto-aggregated value at save time (`autoZoneValue` in `MapsHomePage`), so the
+  stored doc matches the overlay from the first render. Older zones still pick up
+  their value on the next aggregation pass (render-time only).
+- The per-map ramp/metric settings are editable from the admin "edit map" form
+  (Settings → Choropleth overlay) and from the layer panel on the map.
+- Still open: a bulk "re-aggregate zones" action that writes the aggregated
+  value back onto every zone of a map, and surfacing value freshness in the map
+  legend footer rather than only in the tooltip.
 

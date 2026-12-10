@@ -8,6 +8,10 @@ next-env.d.ts
 .env*.local
 .vercel
 npm-debug.log*
+
+test-results/
+playwright-report/
+
 dev-server.log
 dev-server.pid
 dev-server-err.log

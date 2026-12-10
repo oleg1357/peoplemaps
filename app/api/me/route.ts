@@ -256,7 +256,7 @@ export async function GET(req: Request) {
         spotName: meta?.name ?? "Removed spot",
         mapId: meta?.mapId ?? "",
         mapSlug: map?.slug ?? null,
-        dataUrl: p.dataUrl,
+        dataUrl: p.url ?? p.dataUrl ?? "",
         date: p.date,
       };
     });

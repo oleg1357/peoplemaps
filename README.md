@@ -23,16 +23,23 @@ Both modes share the same UI components; the `backendLive` flag in `lib/api-clie
 - Interactive map of spots (Leaflet / react-leaflet) with ratings, reviews, status (open / closed / unknown) and rich detail fields — price level, opening hours, tags and insider tips
 - Add new spots, search by name/city/street/tags, and pick a marker icon and colour
 - Community tools: rate and review, comment on reviews, upload photos, and vote on "helpful" reviews
-- Collaborative maps with zones (polygons/circles) and routes (polylines) drawn on the map
+- Collaborative maps with zones (polygons _and_ circles by centre + radius) and routes (polylines with direction arrows) drawn on the map
+- Shape tools: click-to-snap to spots and existing corners, self-crossing outlines rejected, dense outlines simplified, duplicate clicks dropped, and route/shape sizes (area, radius, length) in every tooltip
+- Editing shapes after drawing: click a zone or route to rename, describe, recolour, re-value, resize a circle's radius, redraw its outline, hide/approve it (moderators) or delete it
 - Choropleth zone overlay: color-encode zones by a numeric value (rent/price/rating) with a legend, trust counts and freshness. Zone values auto-aggregate from the spots inside each zone (or from a hand-entered value in the draw form), and the metric + color ramp are per-map settings
-- Layer panel: independent toggles for spots / zones / routes, the choropleth overlay with a live ramp picker, and a value heatmap (canvas via `leaflet.heat`, grid fallback)
-- Measurement tools: click-to-measure distance and area straight on the map (transient, nothing saved) with segment labels, a follow-mouse preview, metric/imperial units, and "save as zone/route"
+- Layer panel: independent toggles for spots / zones / routes, the choropleth overlay with a live ramp picker, a value heatmap (canvas via `leaflet.heat`, grid fallback), and a list of the map's zones and routes so they can be opened with the keyboard
+- Big maps load only the spots in view: `GET /api/map-data` takes `bbox` + `limit` and says how many spots a map holds, the map refetches as it moves, and one view alone that is too large says so
+- Measurement tools: click-to-measure distance and area straight on the map (transient, nothing saved) with segment labels, a follow-mouse preview, metric/imperial units, and "save as zone/route" (areas use the spherical ring formula, so map-aligned boxes measure correctly)
 - Per-map configuration: category + tags for discovery, collaboration modes (anyone / logged-in / owner & moderators only), clustering, welcome message and add-spot instructions, contact/website links
-- Moderation: map owners and moderators can approve, reject, hide or destroy spots, zones and routes; report and ban systems; an activity/audit log
-- Billing: free users can create up to 3 public maps (private maps gated to Pro subscribers) with Paddle hosted checkout + customer billing portal
+- Moderation: map owners and moderators can approve, reject, hide or destroy spots, zones and routes; report and ban systems; an activity/audit log — the panel administers the seeded maps in demo mode too
+- Notifications: the bell in the nav tells a contributor when their spot/zone/route was approved or rejected, and when someone replies to their review (unread badge, mark one/all as read)
+- Accessible panels: the spot and shape panels trap Tab, close on Escape and hand focus back to the map; map messages are announced, and the Layers panel lists zones and routes so they can be opened without aiming at their outline
+- Export and import: owners and moderators download a map as GeoJSON (spots, polygons, circles as rings and routes as lines) or as one CSV table of spots, zones and routes, and import a GeoJSON file back (points become spots, polygons zones and lines routes; works in demo mode too)
+- Billing: free accounts can own 2 public maps and 1 private map — switching a map's visibility moves it into that quota — with Paddle hosted checkout + customer billing portal (Pro lifts both limits; the dashboard header shows the plan and its usage)
 - Cover images per map, permalink slugs and a public profile / "my contributions" page
 - Home-page discovery with category filtering
-- Light/dark theme
+- Photo uploads are downscaled in the browser (1280 px, JPEG) before they are stored, so they stay small
+- Light/dark theme, with the Geist font self-hosted in `app/fonts` (SIL OFL) so builds and pages need no Google Fonts request
 
 ## Demo account
 
@@ -53,12 +60,39 @@ Open http://localhost:3000. All data is seeded into `localStorage` in demo mode.
 - `npm run dev` — start the dev server
 - `npm run build` — production build
 - `npm run lint` — ESLint
+- `npm test` — unit tests (Vitest)
+- `npm run test:watch` — tests in watch mode
+- `npm run test:e2e` — end-to-end tests (Playwright; uses the installed Chrome, or Playwright's Chromium in CI)
+
+### Tests
+
+`npm test` runs the Vitest suite in `lib/*.test.ts`: the geodesy (point in
+polygon/circle, zone aggregation, area/length, self-intersection, snapping,
+simplification), the colour ramps/legend, the role capabilities, the marker
+catalog and the GeoJSON import. `npm run test:e2e` drives the demo in a browser (Playwright, `e2e/`):
+the home page, the demo sign-in and its notifications, a spot deep link with a
+review, the shape panel opened from the Layers list, and the dashboard's Map
+admin tab. `npx tsc --noEmit` type-checks the whole app, and
+`.github/workflows/ci.yml` runs lint + types + tests + build, then the e2e
+suite, on every push.
+
+### In the demo
+
+Demo mode needs no credentials: the seeded maps, spots, zones and routes live in
+`localStorage`, and the Map Admin panel moderates them there (creating new map
+documents needs the Sanity backend), and "Import GeoJSON" adds shapes to a map
+there too. The demo account runs on the free plan (one of its two public maps,
+no private map yet) and starts with two notifications, one of them unread, so the
+bell has something to show.
 
 ## Project structure
 
 ```
 app/            Next.js pages and API routes
-components/     React components (map, sidebar, reviews, forms, ...)
-lib/            data model, localStorage store, API client, auth/theme context
+components/     React components (map, sidebar, reviews, forms, shape panel, ...)
+lib/            data model, localStorage store, API client, auth/theme context,
+                geodesy + colour ramps (+ their Vitest suites), notifications,
+                dialog focus handling, image downscaling
+e2e/            Playwright end-to-end tests of the demo flows
 sanity/         Sanity Studio schemas and config
 ```

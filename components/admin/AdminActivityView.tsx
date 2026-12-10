@@ -7,7 +7,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
 import type { ActivityEntryApi } from "@/lib/api-client";
 
@@ -38,6 +37,7 @@ const ACTION_LABELS: Record<string, string> = {
   "route.edit": "Route edited",
   "route.destroy": "Route destroyed",
   "report.resolve": "Report resolved",
+  "user.ban": "User banned",
   "ban.add": "User banned",
   "ban.remove": "Ban lifted",
 };
@@ -96,14 +96,18 @@ export default function AdminActivityView({
       </p>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <Select
-          value={activityAction}
-          onValueChange={(v) => setActivityAction(v ?? "")}
+          value={activityAction || "all"}
+          onValueChange={(v) => setActivityAction(!v || v === "all" ? "" : v)}
         >
-          <SelectTrigger className="w-44">
-            <SelectValue />
+          <SelectTrigger className="w-44" aria-label="Filter by action">
+            <span>
+              {activityAction
+                ? ACTION_LABELS[activityAction] ?? activityAction
+                : "All actions"}
+            </span>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">All actions</SelectItem>
+            <SelectItem value="all">All actions</SelectItem>
             {Object.keys(ACTION_LABELS).map((a) => (
               <SelectItem key={a} value={a}>
                 {ACTION_LABELS[a]}
@@ -118,20 +122,28 @@ export default function AdminActivityView({
           title="Filter by actor id"
           className="w-40"
         />
-        <Input
-          type="date"
-          value={activityDateFrom}
-          onChange={(e) => setActivityDateFrom(e.target.value)}
-          title="From date"
-          className="w-40"
-        />
-        <Input
-          type="date"
-          value={activityDateTo}
-          onChange={(e) => setActivityDateTo(e.target.value)}
-          title="To date"
-          className="w-40"
-        />
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          From
+          <Input
+            type="date"
+            value={activityDateFrom}
+            onChange={(e) => setActivityDateFrom(e.target.value)}
+            title="From date"
+            className="w-36"
+            aria-label="From date"
+          />
+        </label>
+        <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          To
+          <Input
+            type="date"
+            value={activityDateTo}
+            onChange={(e) => setActivityDateTo(e.target.value)}
+            title="To date"
+            className="w-36"
+            aria-label="To date"
+          />
+        </label>
         <Button type="button" size="sm" variant="outline" onClick={onApplyFilter}>
           Apply
         </Button>

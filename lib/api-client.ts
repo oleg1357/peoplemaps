@@ -22,6 +22,33 @@ import {
   demoFetchPhotos,
   demoAddSpotPhoto,
   demoReportSpot as demoReportSpotFn,
+  demoFetchProfile,
+  demoUpdateZone,
+  demoDeleteZone,
+  demoUpdateRoute,
+  demoDeleteRoute,
+  demoFetchAdminMaps,
+  demoUpdateMapSettings,
+  demoFetchAdminSpots,
+  demoModerateSpot,
+  demoSetSpotHidden,
+  demoUpdateSpotFields,
+  demoFetchAdminZones,
+  demoModerateZone,
+  demoSetZoneHidden,
+  demoFetchAdminRoutes,
+  demoModerateRoute,
+  demoSetRouteHidden,
+  demoFetchAdminReports,
+  demoResolveReport,
+  demoFetchAdminBans,
+  demoBanUser,
+  demoUnbanUser,
+  demoFetchAdminActivity,
+  demoFetchMapContributors,
+  demoFetchNotifications,
+  demoMarkNotificationsRead,
+  demoFetchSpotsInView,
 } from "./demo-store";
 import type {
   Spot,
@@ -39,8 +66,11 @@ import type {
   MapBan,
   ModerationRule,
   MapContributorEntry,
+  NotificationEntry,
 } from "./types";
 import type { MapCapability, MapRoleType } from "@/lib/roles";
+import { countParsed, parseGeoJson } from "./import";
+import { FREE_PRIVATE_MAP_LIMIT, FREE_PUBLIC_MAP_LIMIT } from "./plan";
 
 // True when the backend (Mongo + Sanity) is wired. Uses public env flags so the
 // client bundle can decide which experience to render. The API route handlers
@@ -132,11 +162,54 @@ export interface MapData {
   photos: SpotPhotoMeta[];
   zones: Zone[];
   routes: Route[];
+  // Spot windowing: how many spots the map (or the requested bounds) holds,
+  // and whether the list stopped at the limit. A big map loads only the spots
+  // in view and fetches more as it moves.
+  spotsTotal?: number;
+  spotsTruncated?: boolean;
 }
 
-export async function fetchMapData(mapId: string): Promise<MapData> {
-  if (!backendLive) return demoFetchMapData(mapId);
-  return cachedGet<MapData>(`/api/map-data?mapId=${encodeURIComponent(mapId)}`);
+export interface MapDataOptions {
+  // [south, west, north, east] — only spots inside the visible bounds.
+  bbox?: [number, number, number, number];
+  limit?: number;
+}
+
+export async function fetchMapData(
+  mapId: string,
+  opts: MapDataOptions = {}
+): Promise<MapData> {
+  if (!backendLive) return demoFetchMapData(mapId, opts);
+  const params = new URLSearchParams({ mapId });
+  if (opts.bbox) params.set("bbox", opts.bbox.join(","));
+  if (opts.limit) params.set("limit", String(opts.limit));
+  // A view-specific request bypasses the shared 60s cache: its URL changes with
+  // every pan, and each entry would stay in the cache for good.
+  if (opts.bbox) return req<MapData>(`/api/map-data?${params.toString()}`);
+  return cachedGet<MapData>(`/api/map-data?${params.toString()}`);
+}
+
+export interface SpotsInView {
+  spots: Spot[];
+  total: number;
+  truncated: boolean;
+}
+
+// Just the spots inside the viewport: what a big map refetches as it moves
+// (its reviews and photos stay as they are, looked up per spot on demand).
+export async function fetchSpotsInView(
+  mapId: string,
+  bbox: [number, number, number, number],
+  limit = 1000
+): Promise<SpotsInView> {
+  if (!backendLive) return demoFetchSpotsInView(mapId, bbox, limit);
+  const params = new URLSearchParams({
+    mapId,
+    bbox: bbox.join(","),
+    limit: String(limit),
+    spotsOnly: "1",
+  });
+  return req<SpotsInView>(`/api/map-data?${params.toString()}`);
 }
 
 // POST returns the created spot plus the updated public spot list for the map,
@@ -229,6 +302,59 @@ export async function createRoute(input: Omit<Route, "_id" | "createdAt">): Prom
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+// ---- Editing & removing shapes the viewer drew ----
+// A zone keeps its shape type (polygon or circle) but can be renamed, recoloured,
+// re-valued or redrawn; a route takes a new path. The response carries the
+// refreshed public list, so the map updates in a single request.
+
+export type ZonePatch = Partial<
+  Pick<Zone, "name" | "description" | "color" | "value" | "valueCount" | "points" | "center" | "radius">
+>;
+
+export async function updateZone(
+  zoneId: string,
+  patch: ZonePatch
+): Promise<{ zone: Zone; zones: Zone[] } | null> {
+  if (!backendLive) return demoUpdateZone(zoneId, patch);
+  return req<{ zone: Zone; zones: Zone[] }>("/api/zones", {
+    method: "PATCH",
+    body: JSON.stringify({ zoneId, ...patch }),
+  });
+}
+
+export async function deleteZone(zoneId: string): Promise<Zone[]> {
+  if (!backendLive) return demoDeleteZone(zoneId);
+  const res = await req<{ ok: boolean; zones?: Zone[] }>(
+    `/api/zones?zoneId=${encodeURIComponent(zoneId)}`,
+    { method: "DELETE" }
+  );
+  return res.zones ?? [];
+}
+
+export type RoutePatch = Partial<
+  Pick<Route, "name" | "description" | "color" | "points">
+>;
+
+export async function updateRoute(
+  routeId: string,
+  patch: RoutePatch
+): Promise<{ route: Route; routes: Route[] } | null> {
+  if (!backendLive) return demoUpdateRoute(routeId, patch);
+  return req<{ route: Route; routes: Route[] }>("/api/routes", {
+    method: "PATCH",
+    body: JSON.stringify({ routeId, ...patch }),
+  });
+}
+
+export async function deleteRoute(routeId: string): Promise<Route[]> {
+  if (!backendLive) return demoDeleteRoute(routeId);
+  const res = await req<{ ok: boolean; routes?: Route[] }>(
+    `/api/routes?routeId=${encodeURIComponent(routeId)}`,
+    { method: "DELETE" }
+  );
+  return res.routes ?? [];
 }
 
 export async function fetchSpotById(spotId: string): Promise<Spot> {
@@ -333,6 +459,8 @@ export async function fetchPhotos(spotId: string): Promise<SpotPhoto[]> {
 
 export async function addSpotPhoto(spotId: string, dataUrl: string, userId?: string | null): Promise<SpotPhoto | null> {
   if (!backendLive) return demoAddSpotPhoto(spotId, dataUrl, userId);
+  // The server hosts the bytes (Sanity) and answers with a `url`; without a
+  // write token it keeps the data URL, so both shapes come back.
   return req<SpotPhoto>("/api/photos", { method: "POST", body: JSON.stringify({ spotId, dataUrl, user_fk: userId }) });
 }
 
@@ -381,19 +509,28 @@ export interface BillingStatus {
   plan: "free" | "pro";
   isPaid: boolean;
   subscriptionStatus: string | null;
+  // The free plan's map quota, counted per visibility: 2 public, 1 private.
   publicMapCount: number;
+  privateMapCount: number;
   freePublicLimit: number;
+  freePrivateLimit: number;
   paddleConfigured: boolean;
 }
 
 export async function fetchBillingStatus(): Promise<BillingStatus> {
   if (!backendLive) {
+    // Demo mode: the seeded maps belong to the demo account or to other
+    // people, so the same free quota is counted and shown.
+    const { owned } = await demoFetchAdminMaps();
+    const privateMapCount = owned.filter((m) => m.isPublic === "private").length;
     return {
       plan: "free",
-      isPaid: true, // demo mode has no quotas
+      isPaid: false,
       subscriptionStatus: null,
-      publicMapCount: 0,
-      freePublicLimit: 3,
+      publicMapCount: owned.length - privateMapCount,
+      privateMapCount,
+      freePublicLimit: FREE_PUBLIC_MAP_LIMIT,
+      freePrivateLimit: FREE_PRIVATE_MAP_LIMIT,
       paddleConfigured: false,
     };
   }
@@ -401,10 +538,22 @@ export async function fetchBillingStatus(): Promise<BillingStatus> {
 }
 
 export async function createCheckoutSession(): Promise<{ url: string }> {
+  // Demo mode runs on the free plan and has no Paddle account to check out
+  // with; say so instead of surfacing the API's "not-configured".
+  if (!backendLive) {
+    throw new Error(
+      "Demo mode runs on the free plan — subscriptions need the Paddle backend."
+    );
+  }
   return req<{ url: string }>("/api/billing/checkout", { method: "POST" });
 }
 
 export async function createPortalSession(): Promise<{ url: string }> {
+  if (!backendLive) {
+    throw new Error(
+      "Demo mode has no subscription to manage — billing needs the Paddle backend."
+    );
+  }
   return req<{ url: string }>("/api/billing/portal", { method: "POST" });
 }
 
@@ -460,7 +609,13 @@ export interface CreateMapInput {
 }
 
 export async function createMap(input: CreateMapInput): Promise<{ _id: string; title: string; slug: string | null }> {
-  if (!backendLive) throw new Error("backend not configured");
+  if (!backendLive) {
+    // Map documents live in Sanity: the demo can moderate its seeded maps but
+    // cannot create new ones without a project.
+    throw new Error(
+      "Creating a map needs Sanity — add NEXT_PUBLIC_SANITY_PROJECT_ID and SANITY_API_WRITE_TOKEN to .env.local (see .env.local.example)."
+    );
+  }
   return req<{ _id: string; title: string; slug: string | null }>("/api/admin/maps", {
     method: "POST",
     body: JSON.stringify(input),
@@ -470,7 +625,7 @@ export async function createMap(input: CreateMapInput): Promise<{ _id: string; t
 export type MapSettingsInput = Partial<CreateMapInput> & { baseCenter?: { lat: number; lng: number }; baseZoom?: number };
 
 export async function updateMapSettings(mapId: string, input: MapSettingsInput): Promise<MapDocument | null> {
-  if (!backendLive) return null;
+  if (!backendLive) return demoUpdateMapSettings(mapId, input);
   const res = await req<{ ok: boolean; map: MapDocument | null }>("/api/admin/maps", {
     method: "PATCH",
     body: JSON.stringify({ mapId, ...input }),
@@ -482,7 +637,11 @@ export async function uploadCoverImage(
   mapId: string,
   file: Blob,
 ): Promise<{ ok: boolean; assetId: string; url: string } | null> {
-  if (!backendLive) return null;
+  if (!backendLive) {
+    throw new Error(
+      "Cover images need Sanity — add SANITY_API_WRITE_TOKEN to .env.local."
+    );
+  }
   return req<{ ok: boolean; assetId: string; url: string }>(
     `/api/admin/maps/cover?mapId=${encodeURIComponent(mapId)}`,
     { method: "POST", body: file, headers: { "Content-Type": file.type } }
@@ -490,7 +649,11 @@ export async function uploadCoverImage(
 }
 
 export async function removeCoverImage(mapId: string): Promise<{ ok: boolean } | null> {
-  if (!backendLive) return null;
+  if (!backendLive) {
+    throw new Error(
+      "Cover images need Sanity — add SANITY_API_WRITE_TOKEN to .env.local."
+    );
+  }
   return req<{ ok: boolean }>(
     `/api/admin/maps/cover?mapId=${encodeURIComponent(mapId)}`,
     { method: "DELETE" }
@@ -498,12 +661,16 @@ export async function removeCoverImage(mapId: string): Promise<{ ok: boolean } |
 }
 
 export async function destroyMap(mapId: string): Promise<void> {
-  if (!backendLive) return;
+  if (!backendLive) {
+    throw new Error(
+      "Deleting a map needs Sanity — add NEXT_PUBLIC_SANITY_PROJECT_ID and SANITY_API_WRITE_TOKEN to .env.local."
+    );
+  }
   await req(`/api/admin/maps?mapId=${encodeURIComponent(mapId)}`, { method: "DELETE" });
 }
 
 export async function fetchAdminMaps(): Promise<AdminMapsResponse> {
-  if (!backendLive) return { maps: [], owned: [], isAdmin: false };
+  if (!backendLive) return demoFetchAdminMaps();
   return req<AdminMapsResponse>("/api/admin/maps");
 }
 
@@ -515,7 +682,7 @@ export interface AdminSpotList {
 }
 
 export async function fetchAdminSpots(mapId: string): Promise<AdminSpotList | null> {
-  if (!backendLive) return null;
+  if (!backendLive) return demoFetchAdminSpots(mapId);
   return req<AdminSpotList>(`/api/admin/spots?mapId=${encodeURIComponent(mapId)}`);
 }
 
@@ -523,6 +690,7 @@ export async function moderateSpot(
   spotId: string,
   moderation: ModerationStatus
 ): Promise<void> {
+  if (!backendLive) return demoModerateSpot(spotId, moderation);
   await req("/api/admin/spots", {
     method: "PATCH",
     body: JSON.stringify({ spotId, moderation }),
@@ -530,6 +698,7 @@ export async function moderateSpot(
 }
 
 export async function setSpotHidden(spotId: string, hidden: boolean): Promise<void> {
+  if (!backendLive) return demoSetSpotHidden(spotId, hidden);
   await req("/api/admin/spots", {
     method: "PATCH",
     body: JSON.stringify({ spotId, hidden }),
@@ -557,6 +726,7 @@ export async function updateSpotFields(
     >
   >
 ): Promise<void> {
+  if (!backendLive) return demoUpdateSpotFields(spotId, fields);
   await req("/api/admin/spots", {
     method: "PATCH",
     body: JSON.stringify({ spotId, fields }),
@@ -564,6 +734,10 @@ export async function updateSpotFields(
 }
 
 export async function destroySpot(spotId: string): Promise<void> {
+  if (!backendLive) {
+    await demoDeleteSpot(spotId);
+    return;
+  }
   await req(`/api/admin/spots?spotId=${encodeURIComponent(spotId)}`, {
     method: "DELETE",
   });
@@ -635,12 +809,12 @@ export interface AdminRouteList {
 }
 
 export async function fetchAdminZones(mapId: string): Promise<AdminZoneList | null> {
-  if (!backendLive) return null;
+  if (!backendLive) return demoFetchAdminZones(mapId);
   return req<AdminZoneList>(`/api/admin/zones?mapId=${encodeURIComponent(mapId)}`);
 }
 
 export async function fetchAdminRoutes(mapId: string): Promise<AdminRouteList | null> {
-  if (!backendLive) return null;
+  if (!backendLive) return demoFetchAdminRoutes(mapId);
   return req<AdminRouteList>(`/api/admin/routes?mapId=${encodeURIComponent(mapId)}`);
 }
 
@@ -648,6 +822,7 @@ export async function moderateZone(
   zoneId: string,
   moderation: ModerationStatus
 ): Promise<void> {
+  if (!backendLive) return demoModerateZone(zoneId, moderation);
   await req("/api/admin/zones", {
     method: "PATCH",
     body: JSON.stringify({ zoneId, moderation }),
@@ -655,6 +830,7 @@ export async function moderateZone(
 }
 
 export async function setZoneHidden(zoneId: string, hidden: boolean): Promise<void> {
+  if (!backendLive) return demoSetZoneHidden(zoneId, hidden);
   await req("/api/admin/zones", {
     method: "PATCH",
     body: JSON.stringify({ zoneId, hidden }),
@@ -663,8 +839,20 @@ export async function setZoneHidden(zoneId: string, hidden: boolean): Promise<vo
 
 export async function updateZoneFields(
   zoneId: string,
-  fields: { name?: string; description?: string | null }
+  fields: {
+    name?: string;
+    description?: string | null;
+    // Choropleth value + trust count. A value stamps its own `valueUpdatedAt`
+    // server-side; null clears it so the zone auto-aggregates again.
+    value?: number | null;
+    valueCount?: number | null;
+    valueUpdatedAt?: string | null;
+  }
 ): Promise<void> {
+  if (!backendLive) {
+    await demoUpdateZone(zoneId, fields);
+    return;
+  }
   await req("/api/admin/zones", {
     method: "PATCH",
     body: JSON.stringify({ zoneId, ...fields }),
@@ -672,6 +860,10 @@ export async function updateZoneFields(
 }
 
 export async function destroyZone(zoneId: string): Promise<void> {
+  if (!backendLive) {
+    await demoDeleteZone(zoneId);
+    return;
+  }
   await req(`/api/admin/zones?zoneId=${encodeURIComponent(zoneId)}`, {
     method: "DELETE",
   });
@@ -681,6 +873,7 @@ export async function moderateRoute(
   routeId: string,
   moderation: ModerationStatus
 ): Promise<void> {
+  if (!backendLive) return demoModerateRoute(routeId, moderation);
   await req("/api/admin/routes", {
     method: "PATCH",
     body: JSON.stringify({ routeId, moderation }),
@@ -688,6 +881,7 @@ export async function moderateRoute(
 }
 
 export async function setRouteHidden(routeId: string, hidden: boolean): Promise<void> {
+  if (!backendLive) return demoSetRouteHidden(routeId, hidden);
   await req("/api/admin/routes", {
     method: "PATCH",
     body: JSON.stringify({ routeId, hidden }),
@@ -698,6 +892,10 @@ export async function updateRouteFields(
   routeId: string,
   fields: { name?: string; description?: string | null }
 ): Promise<void> {
+  if (!backendLive) {
+    await demoUpdateRoute(routeId, fields);
+    return;
+  }
   await req("/api/admin/routes", {
     method: "PATCH",
     body: JSON.stringify({ routeId, ...fields }),
@@ -705,6 +903,10 @@ export async function updateRouteFields(
 }
 
 export async function destroyRoute(routeId: string): Promise<void> {
+  if (!backendLive) {
+    await demoDeleteRoute(routeId);
+    return;
+  }
   await req(`/api/admin/routes?routeId=${encodeURIComponent(routeId)}`, {
     method: "DELETE",
   });
@@ -718,7 +920,15 @@ export async function moderateSpotsBatch(
   ids: string[],
   action: BatchModerationAction
 ): Promise<void> {
-  if (!backendLive || ids.length === 0) return;
+  if (!backendLive) {
+    for (const id of ids) {
+      if (action === "approve") await demoModerateSpot(id, "approved");
+      else if (action === "reject") await demoModerateSpot(id, "rejected");
+      else await demoSetSpotHidden(id, action === "hide");
+    }
+    return;
+  }
+  if (ids.length === 0) return;
   await req("/api/admin/spots/batch", {
     method: "POST",
     body: JSON.stringify({ mapId, ids, action }),
@@ -730,7 +940,15 @@ export async function moderateZonesBatch(
   ids: string[],
   action: BatchModerationAction
 ): Promise<void> {
-  if (!backendLive || ids.length === 0) return;
+  if (!backendLive) {
+    for (const id of ids) {
+      if (action === "approve") await demoModerateZone(id, "approved");
+      else if (action === "reject") await demoModerateZone(id, "rejected");
+      else await demoSetZoneHidden(id, action === "hide");
+    }
+    return;
+  }
+  if (ids.length === 0) return;
   await req("/api/admin/zones/batch", {
     method: "POST",
     body: JSON.stringify({ mapId, ids, action }),
@@ -742,7 +960,15 @@ export async function moderateRoutesBatch(
   ids: string[],
   action: BatchModerationAction
 ): Promise<void> {
-  if (!backendLive || ids.length === 0) return;
+  if (!backendLive) {
+    for (const id of ids) {
+      if (action === "approve") await demoModerateRoute(id, "approved");
+      else if (action === "reject") await demoModerateRoute(id, "rejected");
+      else await demoSetRouteHidden(id, action === "hide");
+    }
+    return;
+  }
+  if (ids.length === 0) return;
   await req("/api/admin/routes/batch", {
     method: "POST",
     body: JSON.stringify({ mapId, ids, action }),
@@ -776,6 +1002,44 @@ export async function exportMapBlob(
   URL.revokeObjectURL(url);
 }
 
+// ---- Admin: import (GeoJSON) ----
+export interface ImportResult {
+  spots: number;
+  zones: number;
+  routes: number;
+}
+
+// Adds the spots, zones and routes of a GeoJSON file to a map (this app's own
+// export, or a file from QGIS/geojson.io). Demo mode adds them to localStorage
+// so the flow works without a backend; the API route also logs the import in
+// the map's activity trail.
+export async function importMapData(
+  mapId: string,
+  geojson: string
+): Promise<ImportResult> {
+  const parsed = parseGeoJson(geojson);
+  if (countParsed(parsed) === 0) {
+    throw new Error("No spots, zones or routes were found in that GeoJSON.");
+  }
+  if (!backendLive) {
+    for (const spot of parsed.spots) await demoCreateSpot({ ...spot, mapId });
+    for (const zone of parsed.zones) await demoCreateZone({ ...zone, mapId });
+    for (const route of parsed.routes) await demoCreateRoute({ ...route, mapId });
+    clearDataCache();
+    return {
+      spots: parsed.spots.length,
+      zones: parsed.zones.length,
+      routes: parsed.routes.length,
+    };
+  }
+  const res = await req<{ imported: ImportResult }>("/api/admin/maps/import", {
+    method: "POST",
+    body: JSON.stringify({ mapId, geojson }),
+  });
+  clearDataCache();
+  return res.imported;
+}
+
 // ---- Admin: auto-moderation rules ----
 export async function fetchAdminRules(
   mapId: string
@@ -805,11 +1069,46 @@ export async function saveAdminRules(
 export async function fetchMapContributors(
   mapId: string
 ): Promise<MapContributorEntry[]> {
-  if (!backendLive) return [];
+  if (!backendLive) return demoFetchMapContributors(mapId);
   const res = await req<{ contributors: MapContributorEntry[] }>(
     `/api/admin/maps/contributors?mapId=${encodeURIComponent(mapId)}`
   );
   return res.contributors;
+}
+
+// ---- Notifications ----
+export interface NotificationsResponse {
+  notifications: NotificationEntry[];
+  unread: number;
+}
+
+// The signed-in user's own notifications. An anonymous visitor (or an expired
+// session) just gets an empty list: the bell is only shown when signed in.
+export async function fetchNotifications(): Promise<NotificationsResponse> {
+  if (!backendLive) return demoFetchNotifications();
+  try {
+    return await req<NotificationsResponse>("/api/notifications");
+  } catch {
+    return { notifications: [], unread: 0 };
+  }
+}
+
+// Mark the given notifications as read, or every unread one when `ids` is left
+// out. Resolves to whether the update went through.
+export async function markNotificationsRead(ids?: string[]): Promise<boolean> {
+  if (!backendLive) {
+    await demoMarkNotificationsRead(ids);
+    return true;
+  }
+  try {
+    await req("/api/notifications", {
+      method: "PATCH",
+      body: JSON.stringify(ids && ids.length > 0 ? { ids } : { all: true }),
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ---- Admin: activity log (audit trail) ----
@@ -837,7 +1136,10 @@ export async function fetchAdminActivity(
   limit?: number,
   filters?: ActivityFilter
 ): Promise<ActivityEntryApi[]> {
-  if (!backendLive) return [];
+  if (!backendLive) {
+    const entries = await demoFetchAdminActivity(mapId, limit ?? 100, filters);
+    return entries.map((e) => ({ ...e }));
+  }
   const params = new URLSearchParams({ mapId });
   if (limit) params.set("limit", String(limit));
   if (filters?.action) params.set("action", filters.action);
@@ -860,7 +1162,7 @@ export async function reportSpot(spotId: string, reason: string): Promise<{ ok: 
 }
 
 export async function fetchAdminReports(mapId: string, status: "open" | "resolved" = "open"): Promise<AdminReport[]> {
-  if (!backendLive) return [];
+  if (!backendLive) return demoFetchAdminReports(mapId, status);
   const res = await req<{ reports: AdminReport[] }>(
     `/api/admin/reports?mapId=${encodeURIComponent(mapId)}&status=${status}`
   );
@@ -868,23 +1170,23 @@ export async function fetchAdminReports(mapId: string, status: "open" | "resolve
 }
 
 export async function resolveReport(reportId: string): Promise<void> {
-  if (!backendLive) return;
+  if (!backendLive) return demoResolveReport(reportId);
   await req("/api/admin/reports", { method: "PATCH", body: JSON.stringify({ reportId, action: "resolve" }) });
 }
 
 export async function fetchAdminBans(mapId: string): Promise<MapBan[]> {
-  if (!backendLive) return [];
+  if (!backendLive) return demoFetchAdminBans(mapId);
   const res = await req<{ bans: MapBan[] }>(`/api/admin/bans?mapId=${encodeURIComponent(mapId)}`);
   return res.bans;
 }
 
 export async function banUser(mapId: string, userId: string, reason: string): Promise<void> {
-  if (!backendLive) return;
+  if (!backendLive) return demoBanUser(mapId, userId, reason);
   await req("/api/admin/bans", { method: "POST", body: JSON.stringify({ mapId, userId, reason }) });
 }
 
 export async function unbanUser(mapId: string, userId: string): Promise<void> {
-  if (!backendLive) return;
+  if (!backendLive) return demoUnbanUser(mapId, userId);
   await req(`/api/admin/bans?mapId=${encodeURIComponent(mapId)}&userId=${encodeURIComponent(userId)}`, {
     method: "DELETE",
   });
@@ -892,21 +1194,6 @@ export async function unbanUser(mapId: string, userId: string): Promise<void> {
 
 // ---- Profile (own contributions) ----
 export async function fetchProfile(): Promise<ProfileData> {
-  if (!backendLive) {
-    return {
-      user: {
-        id: "",
-        email: null,
-        firstName: "",
-        lastName: "",
-        displayName: "",
-        initials: "?",
-        memberSince: null,
-      },
-      stats: { spots: 0, reviews: 0, comments: 0, photos: 0, votes: 0, helpfulReceived: 0, mapsOwned: 0 },
-      maps: [],
-      contributions: { spots: [], reviews: [], comments: [], photos: [] },
-    };
-  }
+  if (!backendLive) return demoFetchProfile();
   return req<ProfileData>("/api/me");
 }

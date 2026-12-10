@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { selectInputCls } from "@/lib/utils";
 import { cn } from "cn";
+import { useRef } from "react";
+import { useDialogA11y } from "@/lib/useDialogA11y";
 
 export interface SpotDetailBundle {
   reviews: Array<Review & { author: string; comments: Array<ReviewComment & { author: string }> }>;
@@ -153,6 +155,11 @@ export function SpotDetailPanel({
   handleDeleteSpot,
   onClose,
 }: SpotDetailPanelProps) {
+  // Keyboard users can reach the whole panel: focus moves in on open, Tab stays
+  // inside, Escape closes it, and focus returns to the spot's marker.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, true, onClose);
+
   const handleReport = async () => {
     if (!selected._id) return;
     await reportSpot(selected._id, reportReason);
@@ -165,7 +172,8 @@ export function SpotDetailPanel({
   return (
     <div
       id="details"
-      className="absolute right-4 top-4 z-[9999] flex max-h-[calc(100vh-var(--header-h)-32px)] w-[380px] flex-col overflow-hidden rounded-[var(--radius-lg)] bg-surface text-ink shadow-(--shadow-lg)"
+      ref={panelRef}
+      className="absolute right-4 top-4 z-[9999] flex max-h-[calc(100vh-var(--header-h)-32px)] w-[380px] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface text-ink shadow-(--shadow-lg)"
     >
       <div className="relative border-b border-border bg-surface-2 px-5 py-[18px]">
         <button
@@ -185,13 +193,13 @@ export function SpotDetailPanel({
           {selected.street || "No address"} {selected.city && `, ${selected.city}`}
         </p>
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="inline-flex gap-0.5 rounded-none bg-chip p-[3px]">
+          <div className="inline-flex gap-0.5 rounded-full bg-chip p-[3px]">
             {(["open", "closed", "unknown"] as SpotStatus[]).map((s) => (
               <button
                 key={s}
                 type="button"
                 className={cn(
-                  "cursor-pointer rounded-none border-none bg-transparent px-3 py-[5px] text-[12.5px] font-semibold text-muted-foreground transition-colors",
+                  "cursor-pointer rounded-full border-none bg-transparent px-3 py-[5px] text-[12.5px] font-semibold text-muted-foreground transition-colors",
                   status === s
                     ? s === "open"
                       ? "bg-green text-white hover:text-white"
@@ -208,7 +216,7 @@ export function SpotDetailPanel({
           </div>
         </div>
         {stale && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-none border border-warning/50 bg-warning/10 px-3 py-2 text-[13px]">
+          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-[13px]">
             <span className="text-warning">⚠ Needs verification</span>
             {userId ? (
               <Button
@@ -243,7 +251,7 @@ export function SpotDetailPanel({
                 {selected.tags.map((t) => (
                   <span
                     key={t}
-                    className="inline-block rounded-none border border-border bg-chip px-2 py-[1px] text-xs"
+                    className="inline-block rounded-full border border-border bg-chip px-2 py-[1px] text-xs"
                   >
                     {t}
                   </span>
@@ -437,7 +445,7 @@ export function SpotDetailPanel({
                 </div>
               )}
               {bundle.reviews.map((r) => (
-                <div id="reviews" key={r._id} className="border-t border-border py-3 text-right">
+                <div id="reviews" key={r._id} className="border-t border-border py-3">
                   <div className="review-head">
                     <span className="review-score">{r.score}/5</span>
                     <span className="review-author">{r.author}</span>
@@ -448,7 +456,7 @@ export function SpotDetailPanel({
                     <button
                       type="button"
                       className={cn(
-                        "inline-flex cursor-pointer items-center gap-1 rounded-none border bg-chip px-2.5 py-1 text-xs font-semibold transition-colors",
+                        "inline-flex cursor-pointer items-center gap-1 rounded-full border bg-chip px-2.5 py-1 text-xs font-semibold transition-colors",
                         r.voted
                           ? "border-green/40 bg-green/15 text-green-dark"
                           : "border-transparent text-muted-foreground hover:text-green-dark"
@@ -698,12 +706,12 @@ export function SpotDetailPanel({
                 return <span className="italic">Loading photos…</span>;
               }
               return loaded.map((p) => (
-                <img key={p._id} src={p.dataUrl} alt="spot" className="h-[88px] w-[88px] rounded-none border border-border object-cover shadow-(--shadow-sm)" />
+                <img key={p._id} src={p.url ?? p.dataUrl ?? ""} alt="spot" className="h-[88px] w-[88px] rounded-[var(--radius-sm)] border border-border object-cover shadow-(--shadow-sm)" />
               ));
             }
             // Demo mode: mapData.photos already carry the image bytes.
             return (bundle.photos as SpotPhoto[]).map((p) => (
-              <img key={p._id} src={p.dataUrl} alt="spot" className="h-[88px] w-[88px] rounded-none border border-border object-cover shadow-(--shadow-sm)" />
+              <img key={p._id} src={p.url ?? p.dataUrl ?? ""} alt="spot" className="h-[88px] w-[88px] rounded-[var(--radius-sm)] border border-border object-cover shadow-(--shadow-sm)" />
             ));
           })()}
         </div>

@@ -1,6 +1,12 @@
 import { PeopleMapsLogo } from "./Logo";
-import { IconMapMarker, IconPlus } from "./icons";
+import { IconCheck, IconMapMarker, IconPlus } from "./icons";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+
+const POINTS = [
+  "Spots kept up to date by the people who use them",
+  "Rate, review and mark places open or closed",
+  "Draw zones and routes, and share the view",
+];
 
 export function AuthShell({
   title,
@@ -24,14 +30,21 @@ export function AuthShell({
             </CardContent>
           </Card>
         </div>
-        <div className="hidden flex-col items-center justify-center gap-8 md:flex md:w-1/2">
-          <PeopleMapsLogo size={130} />
+        <div className="hidden flex-col items-center justify-center gap-8 px-10 md:flex md:w-1/2">
+          <PeopleMapsLogo size={120} />
           <div className="flex items-center justify-center gap-2">
-            <IconMapMarker size={60} color="#2986ce" />
-            <IconPlus size={60} color="#00b464" />
-            <IconMapMarker size={60} color="#F94848" />
+            <IconMapMarker size={52} color="#2986ce" />
+            <IconPlus size={52} color="#00b464" />
+            <IconMapMarker size={52} color="#F94848" />
           </div>
-          <img src="/pin-3.png" alt="PeopleMaps map pin" />
+          <ul className="auth-points">
+            {POINTS.map((point) => (
+              <li key={point}>
+                <IconCheck size={14} />
+                {point}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </div>

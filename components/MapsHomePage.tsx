@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MapContainer, TileLayer, Marker, Tooltip, useMap, Polygon, Polyline, Circle, CircleMarker } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Tooltip, useMap, Polygon, Polyline, Circle, CircleMarker, ZoomControl } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-markercluster";
 import L from "leaflet";
 import { useTheme } from "@/lib/ThemeContext";
@@ -11,6 +11,7 @@ import { useMapData } from "@/lib/MapContext";
 import { tileLayer } from "@/lib/tiles";
 import type { MapStyle } from "@/lib/tiles";
 import type { Spot, SpotStatus } from "@/lib/types";
+import type { Route } from "@/lib/types";
 import type { Zone } from "@/lib/types";
 import {
   valueToColor,
@@ -25,6 +26,13 @@ import {
   aggregateZoneValues,
   segmentMidpoint,
   haversineDistance,
+  bearing,
+  metersPerPixel,
+  snapTo,
+  validateShape,
+  dedupePoints,
+  simplifyPath,
+  overlappingZones,
 } from "@/lib/geo";
 import {
   addReview,
@@ -39,6 +47,10 @@ import {
   deleteSpot,
   updateOwnSpot,
   verifySpot,
+  moderateZone,
+  setZoneHidden,
+  moderateRoute,
+  setRouteHidden,
   backendLive,
 } from "@/lib/api-client";
 import type { SpotPhoto } from "@/lib/types";
@@ -59,7 +71,17 @@ import {
   makeMarkerDivIcon,
 } from "@/lib/markers";
 import { SpotTooltip } from "./SpotTooltip";
-import { IconLink, IconRuler } from "./icons";
+import { compressImageFile } from "@/lib/images";
+import { Button } from "@/components/ui/button";
+import {
+  IconCircle,
+  IconLink,
+  IconPlus,
+  IconRuler,
+  IconPolygon,
+  IconPolyline,
+  IconX,
+} from "./icons";
 import { SpotDetailPanel, type SpotDetailBundle } from "./map/SpotDetailPanel";
 import { MapToolbar } from "./map/MapToolbar";
 import { Legend } from "./map/Legend";
@@ -67,7 +89,53 @@ import { MeasureCard } from "./map/MeasureCard";
 import { LayerPanel } from "./map/LayerPanel";
 import { HeatOverlay } from "./map/HeatOverlay";
 import { AddSpotForm } from "./map/AddSpotForm";
-import { DrawForm } from "./map/DrawForm";
+import { DrawForm, type DrawKind } from "./map/DrawForm";
+import { ShapePanel } from "./map/ShapePanel";
+
+// A rotated triangle at each route segment's midpoint, so the line shows which
+// way it runs. Purely decorative: markers ignore clicks.
+function arrowIcon(deg: number, color: string): L.DivIcon {
+  return L.divIcon({
+    className: "route-arrow-wrap",
+    html: `<span class="route-arrow" style="transform: rotate(${deg}deg); border-bottom-color: ${color}"></span>`,
+    iconSize: [12, 12],
+    iconAnchor: [6, 6],
+  });
+}
+
+function RouteArrows({
+  id,
+  points,
+  color,
+}: {
+  id?: string;
+  points: [number, number][];
+  color: string;
+}) {
+  return (
+    <>
+      {points.slice(1).map((p, i) => {
+        // At most ~24 arrows: a 2,000-point route must not add 2,000 markers.
+        const step = Math.max(1, Math.ceil((points.length - 1) / 24));
+        if (i % step !== 0) return null;
+        const a = points[i];
+        const mid: [number, number] = [
+          (a[0] + p[0]) / 2,
+          (a[1] + p[1]) / 2,
+        ];
+        return (
+          <Marker
+            key={`${id}-arrow-${i}`}
+            position={mid}
+            icon={arrowIcon(bearing(a, p), color)}
+            interactive={false}
+            keyboard={false}
+          />
+        );
+      })}
+    </>
+  );
+}
 
 const markerIconCache = new Map<string, L.Icon | L.DivIcon>();
 function spotIconFor(emoji: string, color: string): L.Icon | L.DivIcon {
@@ -110,6 +178,37 @@ function ViewWatcher({
   return null;
 }
 
+// A big map loads only the spots in view: every pan reports the new bounds so
+// the map can fetch the spots that came into view (debounced, so a smooth pan
+// asks once at its end).
+function SpotsInView({
+  truncated,
+  onView,
+}: {
+  truncated: boolean;
+  onView: (bbox: [number, number, number, number]) => void;
+}) {
+  const map = useMap();
+  useEffect(() => {
+    if (!truncated) return;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const report = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        const b = map.getBounds();
+        onView([b.getSouth(), b.getWest(), b.getNorth(), b.getEast()]);
+      }, 350);
+    };
+    map.on("moveend", report);
+    report();
+    return () => {
+      map.off("moveend", report);
+      if (timer) clearTimeout(timer);
+    };
+  }, [map, truncated, onView]);
+  return null;
+}
+
 function FlyToView({
   target,
 }: {
@@ -137,8 +236,26 @@ export function MapsHomePage({
   const [mapStyle, setMapStyle] = useState<MapStyle>("osm");
   const tiles = tileLayer(theme, mapStyle);
   const { userId, user } = useAuth();
-  const { maps, activeMap, selectMap, spots, spotsLoading, addSpot, mapData, patchMapData, zones, routes, addZone, addRoute } =
-    useMapData();
+  const {
+    maps,
+    activeMap,
+    selectMap,
+    spots,
+    spotsLoading,
+    addSpot,
+    mapData,
+    loadSpotsInView,
+    spotsView,
+    patchMapData,
+    zones,
+    routes,
+    addZone,
+    addRoute,
+    updateZone,
+    deleteZone,
+    updateRoute,
+    deleteRoute,
+  } = useMapData();
   const router = useRouter();
   const baseCenter = activeMap?.baseCenter;
   // "anyone" maps let anonymous visitors contribute; every other mode requires
@@ -193,8 +310,23 @@ export function MapsHomePage({
   const [addError, setAddError] = useState("");
   const [submitMsg, setSubmitMsg] = useState<string | null>(null);
   // Zone/route drawing state.
-  const [drawMode, setDrawMode] = useState<"zone" | "route" | null>(null);
+  const [drawMode, setDrawMode] = useState<DrawKind | null>(null);
   const [drawPoints, setDrawPoints] = useState<[number, number][]>([]);
+  // Circle zones: centre + radius (metres, as typed text so the field can be
+  // edited freely before it parses).
+  const [drawCenter, setDrawCenter] = useState<[number, number] | null>(null);
+  const [drawRadius, setDrawRadius] = useState("");
+  // Set while an existing shape is being redrawn (its geometry is replaced).
+  const [drawEditing, setDrawEditing] = useState<{ kind: DrawKind; id: string } | null>(null);
+  // Details panel for a zone/route picked on the map.
+  const [shapeSelected, setShapeSelected] = useState<{
+    kind: "zone" | "route";
+    doc: Zone | Route;
+  } | null>(null);
+  const [shapeDraft, setShapeDraft] = useState<Zone | Route | null>(null);
+  const [shapeError, setShapeError] = useState("");
+  const [shapeBusy, setShapeBusy] = useState(false);
+  const [shapeConfirmDelete, setShapeConfirmDelete] = useState(false);
   const [drawUndo, setDrawUndo] = useState<[number, number][][]>([]);
   const [drawRedo, setDrawRedo] = useState<[number, number][][]>([]);
   const [drawName, setDrawName] = useState("");
@@ -253,6 +385,12 @@ export function MapsHomePage({
     setChoropleth(activeMap?.defaultLayerChoropleth ?? true);
     setHeatmap(activeMap?.defaultLayerHeat ?? false);
     setSelected(null);
+    setShapeSelected(null);
+    setShapeDraft(null);
+    setShapeConfirmDelete(false);
+    setDrawCenter(null);
+    setDrawRadius("");
+    setDrawEditing(null);
     // Fly to the map's configured base center/zoom when switching maps.
     if (baseCenter) {
       viewTargetRef.current = {
@@ -274,18 +412,30 @@ export function MapsHomePage({
       return;
     }
     setAdding(true);
-  }, [initialAdd, canContribute]);
+    // One-shot deep link: drop `add=1` from the address so the nav's
+    // "Add spot" link opens the form again after it has been closed.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("add")) {
+      url.searchParams.delete("add");
+      router.replace(url.pathname + url.search, { scroll: false });
+    }
+  }, [initialAdd, canContribute, router]);
 
   // Map-level "freeze submissions" lock: the owner may still contribute, and
-  // drawing is additionally governed by the map's `collaborationDraw`.
+  // drawing is additionally governed by the map's `collaborationDraw` (falling
+  // back to the older `collaborationMode`, so maps that only set that still
+  // let people draw).
   const isMapOwner = !!(userId && userId === activeMap?.ownerId);
   const mapFrozen = !!activeMap?.freezeSubmissions && !isMapOwner;
+  const collaborationDraw =
+    activeMap?.collaborationDraw ?? activeMap?.collaborationMode ?? "loggedIn";
   const canStartDraw =
-    activeMap?._id && !mapFrozen &&
-    (activeMap.collaborationDraw === "anyone" ||
-      !!userId &&
-      (activeMap.collaborationDraw === "loggedIn" ||
-        (activeMap.collaborationDraw === "invitedOnly" && isMapOwner)));
+    !!activeMap?._id &&
+    !mapFrozen &&
+    (collaborationDraw === "anyone" ||
+      (!!userId &&
+        (collaborationDraw === "loggedIn" ||
+          (collaborationDraw === "invitedOnly" && isMapOwner))));
 
   // "Zoom to visitor's location on open" map setting.
   useEffect(() => {
@@ -469,6 +619,20 @@ export function MapsHomePage({
     if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
     return lo === hi ? { min: lo - 0.5, max: hi + 0.5 } : { min: lo, max: hi };
   }, [valuedZones]);
+  // Auto-value for a freshly drawn / measured zone. When nobody types a number,
+  // average the map's choropleth metric across the spots inside the new shape
+  // and store it, so the saved document matches what the overlay already shows
+  // instead of staying valueless until someone edits it by hand.
+  const autoZoneValue = useCallback(
+    (points: [number, number][]): { value: number; count: number } | null =>
+      aggregateZoneValues(
+        [{ _id: "draft", points }],
+        spots,
+        avgBySpot,
+        CHOROPLETH_METRIC
+      ).get("draft") ?? null,
+    [spots, avgBySpot, CHOROPLETH_METRIC]
+  );
   const zoneFillColor = useCallback(
     (z: Zone): string => {
       if (choropleth && choroplethRange && Number.isFinite(z.value)) {
@@ -570,9 +734,24 @@ export function MapsHomePage({
   }, [selected, spotPhotos]);
 
   const openSpot = useCallback((spot: Spot) => {
+    // One panel at a time: a spot's details replace a shape's details.
+    setShapeSelected(null);
+    setShapeDraft(null);
     setSelected(spot);
     flyTargetRef.current = [spot.lat, spot.lng];
   }, []);
+
+  // Clicking a Leaflet marker doesn't focus its icon, which would leave the
+  // spot panel nothing to hand focus back to when it closes: focus the marker
+  // first, then open the panel.
+  const openSpotFromMarker = useCallback(
+    (spot: Spot, e: L.LeafletMouseEvent) => {
+      const el = e.target.getElement?.() as HTMLElement | undefined;
+      el?.focus?.();
+      openSpot(spot);
+    },
+    [openSpot]
+  );
 
   // Deep-link: `?spot=<id>` opens + flies to that spot once its data loads.
   // (Spots arrive asynchronously, so wait until the target exists in the list.)
@@ -581,8 +760,14 @@ export function MapsHomePage({
     if (!initialSpotId || initialSpotHandled.current) return;
     const target = spots.find((s) => s._id === initialSpotId);
     if (!target) return;
-    initialSpotHandled.current = true;
-    openSpot(target);
+    // Deferred by a tick: the spots can arrive during React's StrictMode
+    // remount in development, and a state update from that first mount would be
+    // dropped with it (the deep link then silently did nothing).
+    const timer = setTimeout(() => {
+      initialSpotHandled.current = true;
+      openSpot(target);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [initialSpotId, spots, openSpot]);
 
   const handleSaveReview = async () => {
@@ -753,22 +938,27 @@ export function MapsHomePage({
   const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !selected?._id) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const created = await addSpotPhoto(selected._id as string, String(reader.result), userId);
+    const spotId = selected._id;
+    try {
+      // Downscale before storing: a phone photo is 4-8 MB as a data URL, but
+      // ~150 KB after resizing to 1280 px.
+      const dataUrl = await compressImageFile(file);
+      const created = await addSpotPhoto(spotId, dataUrl, userId);
       if (created) {
         setSpotPhotos((prev) => ({
           ...prev,
-          [selected._id as string]: [created, ...(prev[selected._id as string] ?? [])],
+          [spotId]: [created, ...(prev[spotId] ?? [])],
         }));
         patchMapData((d) => ({
           ...d,
           photos: [created, ...d.photos],
         }));
       }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = "";
+    } catch (err) {
+      setEditSpotError((err as Error).message || "Could not add that photo.");
+    } finally {
+      e.target.value = "";
+    }
   };
 
   const handleDeleteSpot = async () => {
@@ -786,7 +976,16 @@ export function MapsHomePage({
     setSelected(null);
   };
 
-  const startDraw = (mode: "zone" | "route") => {
+  const closeShape = useCallback(() => {
+    setShapeSelected(null);
+    setShapeDraft(null);
+    setShapeError("");
+    setShapeConfirmDelete(false);
+  }, []);
+
+  // Start drawing a zone (polygon), a route, or a circle (centre + radius).
+  // `editing` redraws an existing shape: its geometry is replaced on save.
+  const startDraw = (mode: DrawKind, editing?: { id: string }) => {
     // Gate by the map's drawing permission + freeze state.
     if (!canStartDraw) {
       setAddError(
@@ -801,19 +1000,44 @@ export function MapsHomePage({
     setDraft(null);
     setAddError("");
     setDrawError("");
-    setDrawName("");
-    setDrawDesc("");
-    setDrawValue("");
-    setDrawCount("");
-    setDrawPoints((pts) => (drawMode === mode ? [] : pts));
+    setDrawPoints([]);
     setDrawUndo([]);
     setDrawRedo([]);
+    setDrawCenter(null);
+    setDrawRadius("");
+    setDrawValue("");
+    setDrawCount("");
+    // New shapes share the map's accent colour (like measured zones do).
+    setDrawColor(activeMap?.accentColor ?? DEFAULT_MARKER.color);
+    setDrawName("");
+    setDrawDesc("");
+    setDrawEditing(editing ? { kind: mode, id: editing.id } : null);
+    if (editing) {
+      const doc =
+        mode === "route"
+          ? routes.find((r) => r._id === editing.id)
+          : zones.find((z) => z._id === editing.id);
+      if (doc) {
+        setDrawName(doc.name);
+        setDrawDesc(doc.description ?? "");
+        setDrawColor(
+          doc.color || activeMap?.accentColor || DEFAULT_MARKER.color
+        );
+        if ("value" in doc) {
+          setDrawValue(Number.isFinite(doc.value) ? String(doc.value) : "");
+          setDrawCount(
+            Number.isFinite(doc.valueCount) ? String(doc.valueCount) : ""
+          );
+        }
+      }
+    }
     // Measuring is excluded while drawing.
     setMeasureMode(null);
     setMeasurePoints([]);
     setMeasureUndo([]);
     setMeasureRedo([]);
-    setDrawMode((m) => (m === mode ? null : mode));
+    closeShape();
+    setDrawMode(mode);
   };
 
   const cancelDraw = () => {
@@ -821,6 +1045,9 @@ export function MapsHomePage({
     setDrawPoints([]);
     setDrawUndo([]);
     setDrawRedo([]);
+    setDrawCenter(null);
+    setDrawRadius("");
+    setDrawEditing(null);
     setDrawName("");
     setDrawDesc("");
     setDrawValue("");
@@ -828,11 +1055,44 @@ export function MapsHomePage({
     setDrawError("");
   };
 
+  // Snap a click onto a nearby spot or shape corner (within ~10 screen pixels),
+  // so a shape drawn next to existing content lines up instead of drifting.
+  const snapPoint = (p: [number, number]): [number, number] => {
+    const candidates: [number, number][] = [];
+    for (const spot of spots) candidates.push([spot.lat, spot.lng]);
+    for (const zone of zones) {
+      if (zone.points) candidates.push(...zone.points);
+      if (zone.center) candidates.push(zone.center);
+    }
+    for (const route of routes) if (route.points) candidates.push(...route.points);
+    const maxMeters = metersPerPixel(p[0], mapZoom) * 10;
+    return snapTo(p, candidates, maxMeters) ?? p;
+  };
+
   const handleDrawPlace = (p: [number, number]) => {
+    const snapped = snapPoint(p);
+    if (drawMode === "circle") {
+      if (!drawCenter) {
+        setDrawCenter(snapped);
+        return;
+      }
+      const meters = haversineDistance(drawCenter, snapped);
+      setDrawRadius(String(Math.max(10, Math.round(meters))));
+      return;
+    }
+    // Clicking the first corner again closes the outline instead of doubling it.
+    if (
+      drawMode === "zone" &&
+      drawPoints.length >= 3 &&
+      haversineDistance(snapped, drawPoints[0]) <=
+        metersPerPixel(snapped[0], mapZoom) * 10
+    ) {
+      return;
+    }
     setDrawPoints((pts) => {
       setDrawUndo((u) => [...u, pts]);
       setDrawRedo([]);
-      return [...pts, p];
+      return [...pts, snapped];
     });
   };
 
@@ -932,8 +1192,8 @@ export function MapsHomePage({
     return segs;
   }, [measureMode, measurePoints, measureUnits]);
 
-  // Persisting a finished measurement: distance → route, area → zone. Does a
-  // light validation mirroring saveDraw and reuses the map's drawing color.
+  // Persisting a finished measurement: distance → route, area → zone. Uses the
+  // same validation/simplification as the draw form and the map's accent colour.
   const saveMeasurement = async (type: "zone" | "route") => {
     const label = type === "zone" ? "Measured area" : "Measured path";
     if (!activeMap) return;
@@ -941,21 +1201,36 @@ export function MapsHomePage({
       setDrawError("You must be signed in to save a " + type + ".");
       return;
     }
+    // The same validation and simplification as the draw form: a measured
+    // bowtie must not be saved as a zone.
+    const invalid = validateShape(
+      type === "zone" ? "polygon" : "route",
+      measurePoints
+    );
+    if (invalid) {
+      setDrawError(invalid);
+      return;
+    }
+    const points = simplifyPath(dedupePoints(measurePoints), 1.5);
     try {
       if (type === "zone") {
+        const auto = autoZoneValue(points);
         await addZone({
           mapId: activeMap._id,
           name: label,
           shape: "polygon",
-          points: measurePoints,
+          points,
           color: activeMap.accentColor ?? DEFAULT_MARKER.color,
           description: "Created from a map measurement.",
+          value: auto?.value ?? null,
+          valueCount: auto?.count ?? null,
+          valueUpdatedAt: auto ? new Date().toISOString() : null,
         });
       } else {
         await addRoute({
           mapId: activeMap._id,
           name: label,
-          points: measurePoints,
+          points,
           color: activeMap.accentColor ?? DEFAULT_MARKER.color,
           description: "Created from a map measurement.",
         });
@@ -967,62 +1242,134 @@ export function MapsHomePage({
     }
   };
 
-  const saveDraw = async (type: "zone" | "route") => {
+  const saveDraw = async (type: DrawKind) => {
     setDrawError("");
     const name = drawName.trim();
+    const label = type === "circle" ? "circle" : type === "zone" ? "zone" : "route";
     if (!name) {
-      setDrawError(type === "zone" ? "Give the zone a name." : "Give the route a name.");
-      return;
-    }
-    const minPoints = type === "zone" ? 3 : 2;
-    if (drawPoints.length < minPoints) {
-      setDrawError(
-        type === "zone"
-          ? "Click at least 3 points on the map to close the zone."
-          : "Click at least 2 points on the map to draw the route."
-      );
+      setDrawError(`Give the ${label} a name.`);
       return;
     }
     if (!canContribute) {
-      setDrawError("You must be signed in to add a " + type + ".");
+      setDrawError("You must be signed in to add a " + label + ".");
       return;
     }
     if (!activeMap) {
-      setDrawError("No map selected. Pick a map from the dropdown before adding a " + type + ".");
+      setDrawError(
+        "No map selected. Pick a map from the dropdown before adding a " + label + "."
+      );
       return;
     }
+
+    const valueNum = drawValue.trim() === "" ? null : Number(drawValue);
+    const countNum = drawCount.trim() === "" ? null : Math.round(Number(drawCount));
+    const hasValue = valueNum !== null && Number.isFinite(valueNum);
+    const countValue =
+      countNum !== null && Number.isFinite(countNum) && countNum >= 0
+        ? countNum
+        : null;
+
     try {
+      // ---- Circle: centre + a radius in metres ----
+      if (type === "circle") {
+        if (!drawCenter) {
+          setDrawError("Click the map to place the circle's centre.");
+          return;
+        }
+        const radius = Number(drawRadius);
+        if (!Number.isFinite(radius) || radius < 10 || radius > 50_000) {
+          setDrawError("Set a radius between 10 m and 50 km (click the edge or type it).");
+          return;
+        }
+        // Nobody typed a value: average the map's metric from the spots inside.
+        const stats = aggregateZoneValues(
+          [{ _id: "draft", center: drawCenter, radius }],
+          spots,
+          avgBySpot,
+          CHOROPLETH_METRIC
+        ).get("draft");
+        if (drawEditing) {
+          await updateZone(drawEditing.id, {
+            name,
+            description: drawDesc.trim() || null,
+            color: drawColor,
+            center: drawCenter,
+            radius,
+            value: hasValue ? valueNum : stats?.value ?? null,
+            valueCount: countValue ?? stats?.count ?? null,
+          });
+        } else {
+          await addZone({
+            mapId: activeMap._id,
+            name,
+            shape: "circle",
+            center: drawCenter,
+            radius,
+            color: drawColor,
+            description: drawDesc.trim() || null,
+            value: hasValue ? valueNum : stats?.value ?? null,
+            valueCount: countValue ?? stats?.count ?? null,
+            valueUpdatedAt:
+              hasValue || stats ? new Date().toISOString() : null,
+          });
+        }
+        cancelDraw();
+        return;
+      }
+
+      // ---- Polygon / route: enough points, no crossing, a sane size ----
+      const points = dedupePoints(drawPoints);
+      const invalid = validateShape(type === "zone" ? "polygon" : "route", points);
+      if (invalid) {
+        setDrawError(invalid);
+        return;
+      }
+      // Dense outlines are simplified to ~1.5 m, so a long click-storm is
+      // stored as a handful of points instead of hundreds.
+      const finalPoints = simplifyPath(points, 1.5);
+
       if (type === "zone") {
-        const valueNum = drawValue.trim() === "" ? null : Number(drawValue);
-        const countNum = drawCount.trim() === "" ? null : Math.round(Number(drawCount));
-        await addZone({
-          mapId: activeMap._id,
+        // Nobody typed a value: fill it from the spots inside the new zone so
+        // the stored doc matches the overlay from the first render.
+        const auto = hasValue
+          ? null
+          : aggregateZoneValues(
+              [{ _id: "draft", points: finalPoints }],
+              spots,
+              avgBySpot,
+              CHOROPLETH_METRIC
+            ).get("draft");
+        const patch = {
           name,
-          shape: "polygon",
-          points: drawPoints,
-          color: drawColor,
           description: drawDesc.trim() || null,
-          value:
-            valueNum !== null && Number.isFinite(valueNum)
-              ? valueNum
-              : null,
-          valueCount:
-            countNum !== null && Number.isFinite(countNum) && countNum >= 0
-              ? countNum
-              : null,
-          valueUpdatedAt:
-            valueNum !== null && Number.isFinite(valueNum)
-              ? new Date().toISOString()
-              : null,
-        });
+          color: drawColor,
+          points: finalPoints,
+          value: hasValue ? valueNum : auto?.value ?? null,
+          valueCount: countValue ?? auto?.count ?? null,
+        };
+        if (drawEditing) {
+          await updateZone(drawEditing.id, patch);
+        } else {
+          await addZone({
+            mapId: activeMap._id,
+            shape: "polygon",
+            ...patch,
+            valueUpdatedAt:
+              hasValue || auto ? new Date().toISOString() : null,
+          });
+        }
       } else {
-        await addRoute({
-          mapId: activeMap._id,
+        const patch = {
           name,
-          points: drawPoints,
-          color: drawColor,
           description: drawDesc.trim() || null,
-        });
+          color: drawColor,
+          points: finalPoints,
+        };
+        if (drawEditing) {
+          await updateRoute(drawEditing.id, patch);
+        } else {
+          await addRoute({ mapId: activeMap._id, ...patch });
+        }
       }
       cancelDraw();
     } catch (err) {
@@ -1030,8 +1377,157 @@ export function MapsHomePage({
       setDrawError(
         (err as Error).message?.includes("not-configured")
           ? "The database is not configured. Check MONGODB_URI / MONGODB_TIMEOUT_MS."
-          : (err as Error).message || `Could not add ${type}. The database may be unreachable.`
+          : (err as Error).message ||
+              `Could not add ${label}. The database may be unreachable.`
       );
+    }
+  };
+
+  // ---- Zones & routes picked on the map ----
+
+  const shapeEditable =
+    !!shapeSelected &&
+    !!userId &&
+    (shapeSelected.doc.createdBy === userId ||
+      activeMap?.ownerId === userId);
+
+  const openShape = useCallback(
+    (kind: "zone" | "route", doc: Zone | Route) => {
+      setSelected(null);
+      setDrawMode(null);
+      setShapeSelected({ kind, doc });
+      setShapeDraft({ ...doc });
+      setShapeError("");
+      setShapeConfirmDelete(false);
+    },
+    []
+  );
+
+  const saveShape = async () => {
+    if (!shapeSelected || !shapeDraft) return;
+    const { kind, doc } = shapeSelected;
+    const name = shapeDraft.name.trim();
+    if (!name) {
+      setShapeError(`Give the ${kind} a name.`);
+      return;
+    }
+    if (kind === "zone" && (shapeDraft as Zone).shape === "circle") {
+      const radius = Number((shapeDraft as Zone).radius);
+      if (!Number.isFinite(radius) || radius < 10 || radius > 50_000) {
+        setShapeError("Set a radius between 10 m and 50 km.");
+        return;
+      }
+    }
+    setShapeBusy(true);
+    setShapeError("");
+    try {
+      const updated =
+        kind === "zone"
+          ? await updateZone(doc._id!, {
+              name,
+              description: (shapeDraft as Zone).description ?? null,
+              color: (shapeDraft as Zone).color ?? null,
+              value: Number.isFinite((shapeDraft as Zone).value)
+                ? ((shapeDraft as Zone).value as number)
+                : null,
+              valueCount: Number.isFinite((shapeDraft as Zone).valueCount)
+                ? ((shapeDraft as Zone).valueCount as number)
+                : null,
+              ...((shapeDraft as Zone).shape === "circle" &&
+              typeof (shapeDraft as Zone).radius === "number"
+                ? { radius: (shapeDraft as Zone).radius as number }
+                : {}),
+            })
+          : await updateRoute(doc._id!, {
+              name,
+              description: (shapeDraft as Route).description ?? null,
+              color: (shapeDraft as Route).color ?? null,
+            });
+      if (!updated) {
+        setShapeError("Could not save this shape.");
+        return;
+      }
+      setShapeSelected({ kind, doc: updated });
+      setShapeDraft({ ...updated });
+    } catch (err) {
+      setShapeError((err as Error).message || "Could not save this shape.");
+    } finally {
+      setShapeBusy(false);
+    }
+  };
+
+  const redrawShape = () => {
+    if (!shapeSelected) return;
+    const { kind, doc } = shapeSelected;
+    const mode: DrawKind =
+      kind === "route"
+        ? "route"
+        : (doc as Zone).shape === "circle"
+          ? "circle"
+          : "zone";
+    startDraw(mode, { id: doc._id! });
+  };
+
+  const deleteShape = async () => {
+    if (!shapeSelected) return;
+    setShapeBusy(true);
+    setShapeError("");
+    try {
+      if (shapeSelected.kind === "zone") {
+        await deleteZone(shapeSelected.doc._id!);
+      } else {
+        await deleteRoute(shapeSelected.doc._id!);
+      }
+      closeShape();
+    } catch (err) {
+      setShapeError((err as Error).message || "Could not remove this shape.");
+    } finally {
+      setShapeBusy(false);
+    }
+  };
+
+  const toggleShapeHidden = async () => {
+    if (!shapeSelected || !shapeDraft) return;
+    setShapeBusy(true);
+    setShapeError("");
+    const hidden = !shapeDraft.hidden;
+    try {
+      if (shapeSelected.kind === "zone") {
+        await setZoneHidden(shapeSelected.doc._id!, hidden);
+      } else {
+        await setRouteHidden(shapeSelected.doc._id!, hidden);
+      }
+      setShapeDraft({ ...shapeDraft, hidden });
+      setShapeSelected({
+        kind: shapeSelected.kind,
+        doc: { ...shapeSelected.doc, hidden },
+      });
+    } catch (err) {
+      setShapeError((err as Error).message || "Could not change visibility.");
+    } finally {
+      setShapeBusy(false);
+    }
+  };
+
+  const moderateShape = async (moderation: "approved" | "rejected") => {
+    if (!shapeSelected || !shapeDraft) return;
+    setShapeBusy(true);
+    setShapeError("");
+    try {
+      if (shapeSelected.kind === "zone") {
+        await moderateZone(shapeSelected.doc._id!, moderation);
+      } else {
+        await moderateRoute(shapeSelected.doc._id!, moderation);
+      }
+      setShapeDraft({ ...shapeDraft, moderation });
+      setShapeSelected({
+        kind: shapeSelected.kind,
+        doc: { ...shapeSelected.doc, moderation },
+      });
+    } catch (err) {
+      setShapeError((err as Error).message || "Could not moderate this shape.");
+    } finally {
+      setShapeBusy(false);
     }
   };
 
@@ -1165,8 +1661,56 @@ export function MapsHomePage({
     }
   };
 
+  // While placing a spot or drawing a shape, the form only opens once the
+  // minimum points are in — on a phone it covers the map that is tapped.
+  const drawReady =
+    !!drawMode &&
+    (drawMode === "circle"
+      ? !!drawCenter
+      : drawPoints.length >= (drawMode === "zone" ? 3 : 2));
+  const formCardOpen = (adding && !!draft) || drawReady || !!measureMode;
+
+  // Live size of the shape being drawn, shown as a chip in the form.
+  const drawSizeLabel = useMemo(() => {
+    if (drawMode === "circle") {
+      const r = Number(drawRadius);
+      return r > 0 ? formatDistance(r) : "circle";
+    }
+    if (!drawMode || drawPoints.length < 2) return null;
+    if (drawMode === "route") return formatDistance(polylineLength(drawPoints));
+    return drawPoints.length >= 3 ? formatArea(polygonArea(drawPoints)) : null;
+  }, [drawMode, drawPoints, drawRadius]);
+
+  // Spots inside the new zone that already sit in another zone — they count in
+  // each zone's average, so say so before it is saved.
+  const overlapNote = useMemo(() => {
+    if (drawMode !== "zone" && drawMode !== "circle") return null;
+    const candidate =
+      drawMode === "circle"
+        ? drawCenter && Number(drawRadius) >= 10
+          ? { center: drawCenter, radius: Number(drawRadius) }
+          : null
+        : drawPoints.length >= 3
+          ? { points: drawPoints }
+          : null;
+    if (!candidate) return null;
+    const count = overlappingZones(zones, candidate, spots);
+    if (count === 0) return null;
+    return `${count} spot${count === 1 ? "" : "s"} here already fall${
+      count === 1 ? "s" : ""
+    } inside another zone — they count in each zone's average.`;
+  }, [drawMode, drawCenter, drawRadius, drawPoints, zones, spots]);
+
   return (
-    <div className={`map-container ${drawMode || measureMode ? "drawing" : ""}`}>
+    <div
+      className={`map-container ${drawMode || measureMode ? "drawing" : ""} ${selected ? "spot-open" : ""} ${shapeSelected ? "shape-open" : ""} ${layersOpen ? "layers-open" : ""} ${adding || drawMode || measureMode ? "form-open" : ""} ${formCardOpen ? "form-card-open" : ""}`}
+    >
+      {/* Screen readers hear a saved contribution or a drawing error, which
+          otherwise only show up as a visual message on the map. */}
+      <div className="sr-only" role="status" aria-live="polite">
+        {submitMsg || drawError}
+      </div>
+
       {maps.length > 0 && (
         <div id="map-buttons" className="buttons">
           <select
@@ -1194,84 +1738,136 @@ export function MapsHomePage({
               title="Copy permanent link to this map"
             >
               <IconLink size={16} />
-              {mapLinkCopied ? "Copied!" : "Copy map link"}
+              {mapLinkCopied ? "Copied!" : "Copy link"}
             </button>
           )}
         </div>
       )}
 
-      <button
-        id="add-fab"
-        type="button"
-        className={adding ? "cancel" : ""}
-        disabled={maps.length === 0}
-        onClick={() => {
-          setAddError("");
-          cancelDraw();
-          cancelMeasure();
-          if (mapFrozen) {
-            setAddError("Submissions are frozen for this map.");
-            return;
-          }
-          if (!canContribute) {
-            setAddError("You must be signed in to add a spot.");
-            return;
-          }
-          setAdding((a) => !a);
-        }}
-        title={maps.length === 0 ? "Create a map first (Map Admin) to add spots" : undefined}
-      >
-        {adding ? "Cancel" : "Add spot"}
-      </button>
+      <div className="map-rail">
+        <div className="map-rail-group">
+          <button
+            id="measure-area-fab"
+            type="button"
+            className={`rail-btn ${measureMode === "area" ? "cancel" : ""}`}
+            onClick={() => startMeasure("area")}
+            title="Measure the area of a drawn shape"
+            aria-label="Measure area"
+          >
+            {measureMode === "area" ? (
+              <IconX size={15} />
+            ) : (
+              <IconRuler size={15} />
+            )}
+            <span className="rail-btn-label">
+              {measureMode === "area" ? "Cancel" : "Measure area"}
+            </span>
+          </button>
 
-      <button
-        id="add-zone-fab"
-        type="button"
-        className={`draw-fab ${drawMode === "zone" ? "cancel" : ""}`}
-        disabled={maps.length === 0 || !canStartDraw}
-        onClick={() => startDraw("zone")}
-        title={maps.length === 0 ? "Create a map first (Map Admin) to add zones" : "Draw a zone (area) on the map"}
-      >
-        {drawMode === "zone" ? "✕ Cancel" : "Add zone"}
-      </button>
+          <button
+            id="measure-distance-fab"
+            type="button"
+            className={`rail-btn ${measureMode === "distance" ? "cancel" : ""}`}
+            onClick={() => startMeasure("distance")}
+            title="Measure the distance between points"
+            aria-label="Measure distance"
+          >
+            {measureMode === "distance" ? (
+              <IconX size={15} />
+            ) : (
+              <IconRuler size={15} />
+            )}
+            <span className="rail-btn-label">
+              {measureMode === "distance" ? "Cancel" : "Measure distance"}
+            </span>
+          </button>
 
-      <button
-        id="add-route-fab"
-        type="button"
-        className={`draw-fab ${drawMode === "route" ? "cancel" : ""}`}
-        disabled={maps.length === 0 || !canStartDraw}
-        onClick={() => startDraw("route")}
-        title={maps.length === 0 ? "Create a map first (Map Admin) to add routes" : "Draw a route (path) on the map"}
-      >
-        {drawMode === "route" ? "✕ Cancel" : "Add route"}
-      </button>
+          <button
+            id="add-route-fab"
+            type="button"
+            className={`rail-btn ${drawMode === "route" ? "cancel" : ""}`}
+            disabled={maps.length === 0 || !canStartDraw}
+            onClick={() => startDraw("route")}
+            title={maps.length === 0 ? "Create a map first (Map Admin) to add routes" : "Draw a route (path) on the map"}
+            aria-label="Add route"
+          >
+            {drawMode === "route" ? (
+              <IconX size={15} />
+            ) : (
+              <IconPolyline size={15} />
+            )}
+            <span className="rail-btn-label">
+              {drawMode === "route" ? "Cancel" : "Add route"}
+            </span>
+          </button>
 
-      <button
-        id="measure-distance-fab"
-        type="button"
-        className={`draw-fab measure-fab ${measureMode === "distance" ? "cancel" : ""}`}
-        onClick={() => startMeasure("distance")}
-        title="Measure distance between points"
-      >
-        {measureMode === "distance" ? (
-          "✕ Cancel"
-        ) : (
-          <>
-            <IconRuler size={15} />
-            Measure distance
-          </>
-        )}
-      </button>
+          <button
+            id="add-zone-fab"
+            type="button"
+            className={`rail-btn ${drawMode === "zone" ? "cancel" : ""}`}
+            disabled={maps.length === 0 || !canStartDraw}
+            onClick={() => startDraw("zone")}
+            title={maps.length === 0 ? "Create a map first (Map Admin) to add zones" : "Draw a zone (area) on the map"}
+            aria-label="Add zone"
+          >
+            {drawMode === "zone" ? (
+              <IconX size={15} />
+            ) : (
+              <IconPolygon size={15} />
+            )}
+            <span className="rail-btn-label">
+              {drawMode === "zone" ? "Cancel" : "Add zone"}
+            </span>
+          </button>
 
-      <button
-        id="measure-area-fab"
-        type="button"
-        className={`draw-fab measure-fab ${measureMode === "area" ? "cancel" : ""}`}
-        onClick={() => startMeasure("area")}
-        title="Measure the area of a drawn shape"
-      >
-        {measureMode === "area" ? "✕ Cancel" : "Measure area"}
-      </button>
+          <button
+            id="add-circle-fab"
+            type="button"
+            className={`rail-btn ${drawMode === "circle" ? "cancel" : ""}`}
+            disabled={maps.length === 0 || !canStartDraw}
+            onClick={() => startDraw("circle")}
+            title={maps.length === 0 ? "Create a map first (Map Admin) to add circles" : "Draw a circle zone (centre + radius)"}
+            aria-label="Add circle"
+          >
+            {drawMode === "circle" ? (
+              <IconX size={15} />
+            ) : (
+              <IconCircle size={15} />
+            )}
+            <span className="rail-btn-label">
+              {drawMode === "circle" ? "Cancel" : "Add circle"}
+            </span>
+          </button>
+        </div>
+
+        <button
+          id="add-fab"
+          type="button"
+          className={`rail-btn rail-btn-primary ${adding ? "cancel" : ""}`}
+          disabled={maps.length === 0}
+          onClick={() => {
+            setAddError("");
+            cancelDraw();
+            cancelMeasure();
+            if (mapFrozen) {
+              setAddError("Submissions are frozen for this map.");
+              return;
+            }
+            if (!canContribute) {
+              setAddError("You must be signed in to add a spot.");
+              return;
+            }
+            setAdding((a) => !a);
+          }}
+          title={maps.length === 0 ? "Create a map first (Map Admin) to add spots" : undefined}
+          aria-label={adding ? "Cancel adding a spot" : "Add spot"}
+        >
+          {adding ? <IconX size={16} /> : <IconPlus size={16} />}
+          <span className="rail-btn-label">
+            {adding ? "Cancel" : "Add spot"}
+          </span>
+        </button>
+      </div>
 
       {maps.length === 0 && !adding && (
         <div id="map-note">
@@ -1288,6 +1884,12 @@ export function MapsHomePage({
           }}
         >
           {activeMap.announcement}
+        </div>
+      )}
+
+      {spotsView?.truncated && (
+        <div id="map-spots-note">
+          This view holds {spotsView.total} spots — zoom in to see them all.
         </div>
       )}
 
@@ -1323,6 +1925,9 @@ export function MapsHomePage({
 
       {layersOpen && (
         <LayerPanel
+          zones={zones}
+          routes={routes}
+          onOpenShape={openShape}
           showSpots={showSpots}
           setShowSpots={setShowSpots}
           showZones={showZones}
@@ -1458,6 +2063,7 @@ export function MapsHomePage({
         center={mapCenter}
         zoom={mapZoom}
         zoomSnap={0.5}
+        zoomControl={false}
         minZoom={activeMap?.minZoom ?? 3}
         maxZoom={activeMap?.maxZoom ?? 18}
         maxBounds={
@@ -1470,6 +2076,7 @@ export function MapsHomePage({
         }
         style={{ height: "100%", width: "100%" }}
       >
+        <ZoomControl position="topright" />
         <TileLayer
           attribution={tiles.attribution}
           url={tiles.url}
@@ -1486,76 +2093,147 @@ export function MapsHomePage({
         {measureMode && (
           <MapClickHandler onPlace={handleMeasurePlace} />
         )}
-        {/* Zones: filled polygons or radius circles */}
+        {/* Zones: filled polygons or radius circles. Clicking one opens its
+            details, where its creator (or a moderator) can edit or redraw it. */}
         {visibleZones.map((z) => {
+          if (drawEditing?.kind !== "route" && drawEditing?.id === z._id) {
+            return null;
+          }
           const fill = zoneFillColor(z);
           const isValued = choropleth && Number.isFinite(z.value);
+          const isSelected =
+            shapeSelected?.kind === "zone" && shapeSelected.doc._id === z._id;
+          const pathOptions = {
+            color: isSelected
+              ? "var(--ink)"
+              : isValued
+                ? fill
+                : z.color || activeMap?.accentColor || DEFAULT_MARKER.color,
+            fillColor: fill,
+            fillOpacity: isValued ? 0.5 : 0.15,
+            weight: isSelected ? 3 : 2,
+            ...(isSelected ? { dashArray: "6 4" } : {}),
+          };
+          const onClick = () => openShape("zone", z);
+          // While drawing/measuring/placing a spot the click belongs to that
+          // gesture, not to the shape under the cursor.
+          const handlers =
+            drawMode || measureMode || adding ? undefined : { click: onClick };
           return z.shape === "circle" && z.center && z.radius ? (
             <Circle
               key={z._id}
               center={z.center}
               radius={z.radius}
-              pathOptions={{
-                color: isValued ? fill : z.color || activeMap?.accentColor || DEFAULT_MARKER.color,
-                fillColor: fill,
-                fillOpacity: isValued ? 0.5 : 0.15,
-                weight: isValued ? 2 : 2,
-              }}
+              pathOptions={pathOptions}
+              eventHandlers={handlers}
             >
-              {(z.name || z.description) && (
-                <Tooltip direction="top" offset={[0, -12]}>
-                  <SpotTooltip
-                    name={z.name || "Zone"}
-                    hint={z.description || undefined}
-                    extra={isValued && typeof z.value === "number" ? `Value: ${z.value}` : undefined}
-                  />
-                </Tooltip>
-              )}
+              <Tooltip direction="top" offset={[0, -12]}>
+                <SpotTooltip
+                  name={z.name || "Zone"}
+                  hint={z.description || undefined}
+                  extra={[
+                    isValued && typeof z.value === "number" ? `Value: ${z.value}` : null,
+                    formatDistance(z.radius),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+              </Tooltip>
             </Circle>
           ) : z.points && z.points.length >= 3 ? (
             <Polygon
               key={z._id}
               positions={z.points}
-              pathOptions={{
-                color: isValued ? fill : z.color || activeMap?.accentColor || DEFAULT_MARKER.color,
-                fillColor: fill,
-                fillOpacity: isValued ? 0.5 : 0.15,
-                weight: 2,
-              }}
+              pathOptions={pathOptions}
+              eventHandlers={handlers}
             >
-              {(z.name || z.description) && (
-                <Tooltip direction="top" offset={[0, -12]}>
-                  <SpotTooltip
-                    name={z.name || "Zone"}
-                    hint={z.description || undefined}
-                    extra={isValued && typeof z.value === "number" ? `Value: ${z.value}` : undefined}
-                  />
-                </Tooltip>
-              )}
+              <Tooltip direction="top" offset={[0, -12]}>
+                <SpotTooltip
+                  name={z.name || "Zone"}
+                  hint={z.description || undefined}
+                  extra={[
+                    isValued && typeof z.value === "number" ? `Value: ${z.value}` : null,
+                    formatArea(polygonArea(z.points ?? [])),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+              </Tooltip>
             </Polygon>
           ) : null;
         })}
-        {/* Routes: polylines */}
-        {visibleRoutes.map((r) =>
-          r.points && r.points.length >= 2 ? (
+        {/* Routes: polylines, direction arrows, and their length when picked */}
+        {visibleRoutes.map((r) => {
+          if (!r.points || r.points.length < 2) return null;
+          if (drawEditing?.kind === "route" && drawEditing.id === r._id) {
+            return null;
+          }
+          const color = r.color || activeMap?.accentColor || DEFAULT_MARKER.color;
+          const isSelected =
+            shapeSelected?.kind === "route" && shapeSelected.doc._id === r._id;
+          return (
             <Polyline
               key={r._id}
               positions={r.points}
               pathOptions={{
-                color: r.color || activeMap?.accentColor || DEFAULT_MARKER.color,
-                weight: 3,
+                color,
+                weight: isSelected ? 4 : 3,
                 opacity: 0.8,
+                ...(isSelected ? { dashArray: "8 6" } : {}),
               }}
+              eventHandlers={
+                drawMode || measureMode || adding
+                  ? undefined
+                  : { click: () => openShape("route", r) }
+              }
             >
-              {(r.name || r.description) && (
-                <Tooltip direction="top" offset={[0, -12]}>
-                  <SpotTooltip name={r.name || "Route"} hint={r.description || undefined} />
-                </Tooltip>
-              )}
+              <Tooltip direction="top" offset={[0, -12]}>
+                <SpotTooltip
+                  name={r.name || "Route"}
+                  hint={r.description || undefined}
+                  extra={formatDistance(polylineLength(r.points))}
+                />
+              </Tooltip>
             </Polyline>
+          );
+        })}
+        {visibleRoutes.map((r) =>
+          r.points &&
+          r.points.length >= 2 &&
+          !(drawEditing?.kind === "route" && drawEditing.id === r._id) ? (
+            <RouteArrows
+              key={`${r._id}-arrows`}
+              id={r._id}
+              points={r.points}
+              color={r.color || activeMap?.accentColor || DEFAULT_MARKER.color}
+            />
           ) : null
         )}
-        {activeMap?.enableClustering ? (
+        {shapeSelected?.kind === "route" &&
+          (shapeSelected.doc as Route).points &&
+          (shapeSelected.doc as Route).points!.length >= 2 && (
+            <CircleMarker
+              center={
+                (shapeSelected.doc as Route).points![
+                  Math.floor((shapeSelected.doc as Route).points!.length / 2)
+                ]
+              }
+              radius={2}
+              pathOptions={{ opacity: 0, fillOpacity: 0 }}
+            >
+              <Tooltip
+                permanent
+                direction="top"
+                offset={[0, -6]}
+                className="route-length-tip"
+              >
+                {formatDistance(
+                  polylineLength((shapeSelected.doc as Route).points ?? [])
+                )}
+              </Tooltip>
+            </CircleMarker>
+          )}
+        {activeMap?.enableClustering || spots.length > 500 ? (
           <MarkerClusterGroup>
             {visibleSpots.map((s) => {
               const base = resolveMarker(s.marker);
@@ -1567,7 +2245,7 @@ export function MapsHomePage({
                     base.emoji,
                     s.markerColor ?? base.color ?? activeMap?.defaultMarkerColor ?? DEFAULT_MARKER.color
                   )}
-                  eventHandlers={{ click: () => openSpot(s) }}
+                  eventHandlers={{ click: (e) => openSpotFromMarker(s, e) }}
                 >
                   <Tooltip direction="top" offset={[0, -12]}>
                     <SpotTooltip
@@ -1597,7 +2275,7 @@ export function MapsHomePage({
                   base.emoji,
                   s.markerColor ?? base.color ?? activeMap?.defaultMarkerColor ?? DEFAULT_MARKER.color
                 )}
-                eventHandlers={{ click: () => openSpot(s) }}
+                eventHandlers={{ click: (e) => openSpotFromMarker(s, e) }}
               >
                 <Tooltip direction="top" offset={[0, -12]}>
                   <SpotTooltip
@@ -1650,6 +2328,32 @@ export function MapsHomePage({
             positions={drawPoints}
             pathOptions={{ color: drawColor, weight: 3, dashArray: "6 4", opacity: 0.8 }}
           />
+        )}
+        {/* Circle preview: the centre and the radius being set */}
+        {drawMode === "circle" && drawCenter && (
+          <>
+            <Circle
+              center={drawCenter}
+              radius={Math.max(10, Number(drawRadius) || 10)}
+              pathOptions={{
+                color: drawColor,
+                weight: 2,
+                dashArray: "6 4",
+                fillColor: drawColor,
+                fillOpacity: 0.12,
+              }}
+            />
+            <CircleMarker
+              center={drawCenter}
+              radius={5}
+              pathOptions={{
+                color: "#fff",
+                weight: 2,
+                fillColor: drawColor,
+                fillOpacity: 1,
+              }}
+            />
+          </>
         )}
         {drawPoints.map((p, i) => (
           <CircleMarker
@@ -1720,7 +2424,13 @@ export function MapsHomePage({
         ))}
         {measureMode &&
           measureHover &&
-          measurePoints.length >= 1 && (
+          measurePoints.length >= 1 &&
+          // Skip the follow-mouse preview when the pointer sits on the last
+          // placed point (right after a click it would read "0 m").
+          haversineDistance(
+            measurePoints[measurePoints.length - 1],
+            measureHover
+          ) > 1 && (
             <Polyline
               positions={[measurePoints[measurePoints.length - 1], measureHover]}
               pathOptions={{ color: "#C99A5B", weight: 2, dashArray: "4 4", opacity: 0.5 }}
@@ -1737,7 +2447,8 @@ export function MapsHomePage({
           )}
         {measureMode === "area" &&
           measureHover &&
-          measurePoints.length >= 3 && (
+          measurePoints.length >= 3 &&
+          haversineDistance(measurePoints[measurePoints.length - 1], measureHover) > 1 && (
             <Polyline
               positions={[measureHover, measurePoints[0]]}
               pathOptions={{ color: "#C99A5B", weight: 2, dashArray: "4 4", opacity: 0.5 }}
@@ -1747,6 +2458,10 @@ export function MapsHomePage({
           <Marker position={userLocation} icon={userIcon} />
         )}
         <ViewWatcher onMove={onMapMove} />
+        <SpotsInView
+          truncated={mapData.spotsTruncated === true}
+          onView={loadSpotsInView}
+        />
         <FlyTo center={flyTargetRef.current} />
         <FlyToView target={viewTargetRef.current} />
         {measureMode && (
@@ -1781,6 +2496,7 @@ export function MapsHomePage({
                 activeMap &&
                 measurePoints.length >= (measureMode === "area" ? 3 : 2)
             )}
+            error={measureMode ? drawError : undefined}
             onSaveAsZone={() => saveMeasurement("zone")}
             onSaveAsRoute={() => saveMeasurement("route")}
             onUndo={handleMeasureUndo}
@@ -1812,6 +2528,11 @@ export function MapsHomePage({
           duplicateWarning={duplicateWarning}
           activeMap={activeMap}
           onSubmit={handleAddSpot}
+          onCancel={() => {
+            setAdding(false);
+            setDraft(null);
+            setAddError("");
+          }}
           onTagSuggestion={(tag) =>
             setNewTagsText((prev) => (prev ? `${prev.replace(/,\s*$/, "")}, ` : "") + tag)
           }
@@ -1821,6 +2542,52 @@ export function MapsHomePage({
       {submitMsg && (
         <div className="map-submit-msg" style={{ borderColor: activeMap?.accentColor ?? DEFAULT_MARKER.color }}>
           {submitMsg}
+        </div>
+      )}
+
+      {/* Phone-only nudge while the map is waiting for its first tap. */}
+      {(adding || drawMode) && (
+        <div className="map-hint-card">
+          <span>
+            {adding
+              ? "Tap the map to place the new spot."
+              : drawMode === "circle"
+                ? drawCenter
+                  ? "Tap a point on the edge to set the radius."
+                  : "Tap the map to place the circle's centre."
+                : drawMode === "route"
+                  ? `Tap the map to place points — ${drawPoints.length} placed, need at least 2.`
+                  : `Tap the map to place corners — ${drawPoints.length} placed, need at least 3.`}
+          </span>
+          <div className="map-hint-actions">
+            {drawMode && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleUndoPoint}
+                disabled={drawUndo.length === 0}
+              >
+                Undo point
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (adding) {
+                  setAdding(false);
+                  setDraft(null);
+                  setAddError("");
+                } else {
+                  cancelDraw();
+                }
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
         </div>
       )}
 
@@ -1836,15 +2603,46 @@ export function MapsHomePage({
           setDrawDesc={setDrawDesc}
           drawColor={drawColor}
           setDrawColor={setDrawColor}
+          drawCenter={drawCenter}
+          drawRadius={drawRadius}
+          setDrawRadius={setDrawRadius}
+          drawSize={drawSizeLabel}
           drawValue={drawValue}
           setDrawValue={setDrawValue}
           drawCount={drawCount}
           setDrawCount={setDrawCount}
+          overlapNote={overlapNote}
+          editing={!!drawEditing}
           drawError={drawError}
           handleUndoPoint={handleUndoPoint}
           handleRedoPoint={handleRedoPoint}
           cancelDraw={cancelDraw}
           saveDraw={saveDraw}
+        />
+      )}
+
+      {shapeSelected && shapeDraft && (
+        <ShapePanel
+          kind={shapeSelected.kind}
+          draft={shapeDraft}
+          canEdit={shapeEditable}
+          canModerate={shapeEditable && backendLive}
+          busy={shapeBusy}
+          error={shapeError}
+          confirmingDelete={shapeConfirmDelete}
+          onChange={(patch) =>
+            setShapeDraft((prev) =>
+              prev ? ({ ...prev, ...patch } as Zone | Route) : prev
+            )
+          }
+          onSave={saveShape}
+          onRedraw={redrawShape}
+          onDelete={deleteShape}
+          onToggleDeleteConfirm={() => setShapeConfirmDelete((c) => !c)}
+          onToggleHidden={toggleShapeHidden}
+          onApprove={() => moderateShape("approved")}
+          onReject={() => moderateShape("rejected")}
+          onClose={closeShape}
         />
       )}
 

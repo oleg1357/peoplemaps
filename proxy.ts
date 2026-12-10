@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { supabaseConfigured } from "@/lib/supabase";
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const response = NextResponse.next({ request });
 
   if (!supabaseConfigured) {
@@ -52,9 +52,9 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-// Only the OAuth callback needs middleware (to exchange the `code` for session
+// Only the OAuth callback needs the proxy (to exchange the `code` for session
 // cookies). Everything else is handled by the client-side AuthContext and
-// server-side route guards, so running middleware elsewhere just adds cost.
+// server-side route guards, so running the proxy elsewhere just adds cost.
 export const config = {
   matcher: ["/login/callback"],
 };

@@ -9,7 +9,7 @@ export const supabaseConfigured = Boolean(url && anonKey);
 
 // Browser-safe client (used for sign in/up and reading the session cookie).
 // Session is persisted in HTTP cookies (via @supabase/ssr) so the server-side
-// clients (middleware + API routes) see the same session. On the server we
+// clients (proxy + API routes) see the same session. On the server we
 // return null — only the config flags above are used there.
 export const supabase =
   supabaseConfigured && typeof document !== "undefined"

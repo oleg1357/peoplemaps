@@ -33,7 +33,8 @@
     --color-secondary-foreground: var(--ink);
     --color-secondary: var(--surface-2);
     --color-primary-foreground: #fff;
-    --color-primary: var(--green);
+    /* Primary = the darker brand green, so white labels stay readable. */
+    --color-primary: var(--green-dark);
     --color-popover-foreground: var(--ink);
     --color-popover: var(--surface);
     --color-card-foreground: var(--ink);
@@ -43,6 +44,8 @@
     --color-green: var(--green);
     --color-green-light: var(--green-light);
     --color-green-dark: var(--green-dark);
+    --color-green-text: var(--green-text);
+    --color-border-strong: var(--border-strong);
     --color-ink: var(--ink);
     --color-surface: var(--surface);
     --color-surface-2: var(--surface-2);

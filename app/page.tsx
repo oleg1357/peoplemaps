@@ -6,6 +6,8 @@ import { serverClient } from "@/sanity/lib/client";
 import { PUBLIC_MAPS_QUERY } from "@/sanity/lib/queries";
 import { coverImageUrl } from "@/sanity/lib/images";
 import { getDb, COLLECTIONS } from "@/lib/mongodb";
+import { backendLive } from "@/lib/api-client";
+import { DEMO_MAPS, DEMO_SPOTS } from "@/lib/demo-data";
 import type { MapDocument, Spot } from "@/lib/types";
 import {
   SITE_NAME,
@@ -116,13 +118,32 @@ async function fetchLiveMaps(): Promise<HomeMapCardData[]> {
   }
 }
 
+// Demo mode keeps its maps in localStorage (lib/demo-store), seeded from
+// lib/demo-data. The live query above only returns maps once Sanity is wired,
+// so without it the homepage would have an empty discovery grid.
+function demoMapCards(): HomeMapCardData[] {
+  return DEMO_MAPS.filter((m) => m.showOnHomepage !== false).map((m) => ({
+    id: m._id,
+    slug: m.slug ?? undefined,
+    title: m.title,
+    description: m.description ?? "",
+    ownerName: m.ownerName || "Community",
+    spotCount: DEMO_SPOTS.filter((s) => s.mapId === m._id).length,
+    accent: m.accentColor ?? undefined,
+    category: m.category ?? null,
+    tags: m.tags ?? null,
+  }));
+}
+
 export default async function Home() {
   const liveMaps = await fetchLiveMaps();
+  // Live maps win; demo mode fills the grid from the seeded maps.
+  const cards = liveMaps.length > 0 ? liveMaps : backendLive ? [] : demoMapCards();
   return (
     <>
       <JsonLd data={organizationJsonLd} />
       <JsonLd data={webAppJsonLd} />
-      <HomePage liveMaps={liveMaps} />
+      <HomePage liveMaps={cards} />
     </>
   );
 }

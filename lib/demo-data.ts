@@ -11,6 +11,7 @@ import type {
   SpotPhoto,
   Zone,
   Route,
+  NotificationEntry,
 } from "./types";
 
 export const DEMO_MAP_IDS = {
@@ -484,5 +485,36 @@ export const DEMO_ROUTES: Route[] = [
     createdAt: "2025-07-15T09:00:00.000Z",
     moderation: "approved",
     hidden: false,
+  },
+];
+
+// Two notifications for the demo account ("1"), so the bell has something to
+// show on a first visit: a reply to their review and an approved zone.
+export const DEMO_NOTIFICATIONS: NotificationEntry[] = [
+  {
+    _id: "demo-notification-1",
+    userId: "1",
+    mapId: DEMO_MAP_IDS.coffee,
+    kind: "review.reply",
+    targetType: "review",
+    targetId: "demo-review-4",
+    targetName: "Coffee Collective Godthåbsvej",
+    message: "Someone replied to your review of “Coffee Collective Godthåbsvej”.",
+    href: `/map?map=${DEMO_MAP_IDS.coffee}&spot=demo-spot-c1`,
+    read: false,
+    createdAt: "2025-06-11T18:40:00.000Z",
+  },
+  {
+    _id: "demo-notification-2",
+    userId: "1",
+    mapId: DEMO_MAP_IDS.groceries,
+    kind: "zone.approved",
+    targetType: "zone",
+    targetId: "demo-zone-1",
+    targetName: "Nørrebro discount strip",
+    message: "Your zone “Nørrebro discount strip” was approved.",
+    href: `/map?map=${DEMO_MAP_IDS.groceries}`,
+    read: true,
+    createdAt: "2025-06-10T09:05:00.000Z",
   },
 ];

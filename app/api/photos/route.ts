@@ -2,6 +2,7 @@ import { COLLECTIONS } from "@/lib/mongodb";
 import { withDb, json, error, rateLimitByIp } from "@/lib/api";
 import { getAdminContext, getMap, canContribute } from "@/lib/admin";
 import { isBannedOnMap } from "@/lib/api";
+import { writeClient } from "@/sanity/lib/client";
 import type { SpotPhoto, Spot } from "@/lib/types";
 
 // GET /api/photos?spotId=<id>
@@ -44,12 +45,14 @@ export async function POST(req: Request) {
   }
 
   const spotId: string = String(body.spotId);
-  const photo: SpotPhoto = {
+  const dataUrlPhoto: SpotPhoto = {
     spotId,
+    // Demo / no Sanity token: the bytes stay in Mongo as a data URL.
     dataUrl,
     date: new Date().toISOString().slice(0, 10),
     uploader_fk: ctx.userId,
   };
+  const photo = dataUrlPhoto;
   return withDb(async (db) => {
     const col = db.collection<SpotPhoto>(COLLECTIONS.photos);
     const spot = await db.collection<Spot>(COLLECTIONS.spots).findOne({ _id: spotId as never } as never);
@@ -78,7 +81,28 @@ export async function POST(req: Request) {
         await col.deleteMany({ _id: { $in: oldest.map((p) => p._id) } });
       }
     }
-    const result = await col.insertOne(photo);
-    return json({ ...photo, _id: result.insertedId }, { status: 201 });
+    // Backend mode with a Sanity write token: host the bytes as an asset and
+    // store only its CDN URL, so photo bytes never sit in Mongo or a payload.
+    let stored: SpotPhoto = photo;
+    if (writeClient) {
+      try {
+        const base64Payload = dataUrl.split(",")[1] ?? "";
+        const bytes = Buffer.from(base64Payload, "base64");
+        const asset = await writeClient.assets.upload("image", bytes, {
+          contentType: dataUrl.slice(5, dataUrl.indexOf(";")),
+          filename: `spot-${spotId}-${Date.now()}.jpg`,
+        });
+        stored = {
+          ...photo,
+          url: asset.url,
+          dataUrl: null,
+        };
+      } catch {
+        // Sanity unreachable: keep the data URL so the photo still works.
+        stored = photo;
+      }
+    }
+    const result = await col.insertOne(stored);
+    return json({ ...stored, _id: result.insertedId }, { status: 201 });
   });
 }

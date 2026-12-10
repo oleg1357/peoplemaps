@@ -17,9 +17,16 @@ import {
   deleteSpot,
   createZone,
   createRoute,
+  updateZone as updateZoneApi,
+  deleteZone as deleteZoneApi,
+  updateRoute as updateRouteApi,
+  deleteRoute as deleteRouteApi,
+  fetchSpotsInView,
   clearDataCache,
   backendLive,
   type MapData,
+  type ZonePatch,
+  type RoutePatch,
 } from "@/lib/api-client";
 
 interface MapContextValue {
@@ -35,11 +42,21 @@ interface MapContextValue {
   routes: Route[];
   spotsLoading: boolean;
   reloadMapData: () => void;
+  // Merges the spots inside a moving viewport into the loaded list (big maps
+  // only load the spots in view; see MapData.spotsTruncated).
+  loadSpotsInView: (bbox: [number, number, number, number]) => Promise<void>;
+  // How many spots the last view held, and whether one view alone was more
+  // than could be loaded at once (then zooming in is the way to see the rest).
+  spotsView: { total: number; truncated: boolean } | null;
   patchMapData: (fn: (d: MapData) => MapData) => void;
   addSpot: (input: Omit<Spot, "_id" | "createdAt">) => Promise<Spot | null>;
   removeSpot: (spotId: string) => Promise<void>;
   addZone: (input: Omit<Zone, "_id" | "createdAt">) => Promise<{ zone: Zone; zones: Zone[] }>;
   addRoute: (input: Omit<Route, "_id" | "createdAt">) => Promise<{ route: Route; routes: Route[] }>;
+  updateZone: (zoneId: string, patch: ZonePatch) => Promise<Zone | null>;
+  deleteZone: (zoneId: string) => Promise<void>;
+  updateRoute: (routeId: string, patch: RoutePatch) => Promise<Route | null>;
+  deleteRoute: (routeId: string) => Promise<void>;
 }
 
 const MapContext = createContext<MapContextValue | null>(null);
@@ -61,6 +78,7 @@ export function MapProvider({ children }: { children: ReactNode }) {
   const [activeMapId, setActiveMapId] = useState<string | null>(null);
   const [mapData, setMapData] = useState<MapData>(EMPTY_DATA);
   const [spotsLoading, setSpotsLoading] = useState(false);
+  const [spotsView, setSpotsView] = useState<MapContextValue["spotsView"]>(null);
 
   const maps = useMemo(() => {
     const source = publicMaps;
@@ -93,14 +111,37 @@ export function MapProvider({ children }: { children: ReactNode }) {
     reloadMapData();
   }, [reloadMapData]);
 
-  // When maps load and nothing selected yet, pick the first.
+  // When maps load and nothing is selected yet, pick the first. Uses the
+  // updater form so a deep link (`?map=…`) that selected a map in the same
+  // commit is not overwritten by the fallback.
   useEffect(() => {
-    if (!activeMapId && maps.length > 0) setActiveMapId(maps[0]._id);
-  }, [maps, activeMapId]);
+    if (maps.length === 0) return;
+    setActiveMapId((current) => current ?? maps[0]._id);
+  }, [maps]);
 
   const selectMap = useCallback((id: string | null) => {
     setActiveMapId(id);
   }, []);
+
+  // Big maps load only the spots in view; each pan adds the spots that came
+  // into view (merged by id, so panning back keeps them).
+  const loadSpotsInView = useCallback(
+    async (bbox: [number, number, number, number]) => {
+      if (!activeMapId) return;
+      try {
+        const res = await fetchSpotsInView(activeMapId, bbox);
+        setSpotsView({ total: res.total, truncated: res.truncated });
+        setMapData((prev) => {
+          const byId = new Map(prev.spots.map((spot) => [spot._id, spot]));
+          for (const spot of res.spots) byId.set(spot._id, spot);
+          return { ...prev, spots: [...byId.values()] };
+        });
+      } catch {
+        // Keep what is already on the map; the next pan asks again.
+      }
+    },
+    [activeMapId]
+  );
 
   // Seeds a map (used by permalink/`/map/[slug]` pages so a private or
   // just-created map is selectable). Dedupes against the public list.
@@ -148,6 +189,50 @@ export function MapProvider({ children }: { children: ReactNode }) {
     []
   );
 
+  // Editing a shape the viewer drew (or moderates). The API returns the
+  // refreshed public list, so one request keeps the map in step.
+  const updateZone = useCallback(async (zoneId: string, patch: ZonePatch) => {
+    const res = await updateZoneApi(zoneId, patch);
+    if (!res) return null;
+    clearDataCache();
+    setMapData((prev) => ({ ...prev, zones: res.zones }));
+    return res.zone;
+  }, []);
+
+  const deleteZone = useCallback(async (zoneId: string) => {
+    try {
+      const zones = await deleteZoneApi(zoneId);
+      clearDataCache();
+      setMapData((prev) => ({
+        ...prev,
+        zones: zones.length > 0 ? zones : prev.zones.filter((z) => z._id !== zoneId),
+      }));
+    } catch {
+      // ignore — the shape stays on the map
+    }
+  }, []);
+
+  const updateRoute = useCallback(async (routeId: string, patch: RoutePatch) => {
+    const res = await updateRouteApi(routeId, patch);
+    if (!res) return null;
+    clearDataCache();
+    setMapData((prev) => ({ ...prev, routes: res.routes }));
+    return res.route;
+  }, []);
+
+  const deleteRoute = useCallback(async (routeId: string) => {
+    try {
+      const routes = await deleteRouteApi(routeId);
+      clearDataCache();
+      setMapData((prev) => ({
+        ...prev,
+        routes: routes.length > 0 ? routes : prev.routes.filter((r) => r._id !== routeId),
+      }));
+    } catch {
+      // ignore — the shape stays on the map
+    }
+  }, []);
+
   const removeSpot = useCallback(async (spotId: string) => {
     try {
       await deleteSpot(spotId);
@@ -185,13 +270,19 @@ export function MapProvider({ children }: { children: ReactNode }) {
       routes: mapData.routes,
       spotsLoading,
       reloadMapData,
+      loadSpotsInView,
+      spotsView,
       patchMapData,
       addSpot,
       removeSpot,
       addZone,
       addRoute,
+      updateZone,
+      deleteZone,
+      updateRoute,
+      deleteRoute,
     }),
-    [maps, mapsLoading, activeMap, selectMap, registerMap, mapData, spotsLoading, reloadMapData, patchMapData, addSpot, removeSpot, addZone, addRoute]
+    [maps, mapsLoading, activeMap, selectMap, registerMap, mapData, spotsLoading, reloadMapData, loadSpotsInView, spotsView, patchMapData, addSpot, removeSpot, addZone, addRoute, updateZone, deleteZone, updateRoute, deleteRoute]
   );
 
   return <MapContext.Provider value={value}>{children}</MapContext.Provider>;

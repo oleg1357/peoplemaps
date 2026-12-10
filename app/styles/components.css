@@ -5,7 +5,7 @@ button {
 }
 
 .action-btn {
-  background-image: linear-gradient(19deg, var(--green) 0%, var(--green-light) 100%);
+  background-image: linear-gradient(135deg, var(--green) 0%, var(--green-light) 100%);
   border: none;
   color: #fff;
   border-radius: var(--radius);
@@ -13,32 +13,43 @@ button {
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-sm);
-  transition: filter 0.15s ease, transform 0.05s ease;
+  box-shadow: 0 2px 6px rgba(47, 157, 82, 0.28), var(--shadow-sm);
+  transition: filter var(--dur) var(--ease), transform 0.06s ease, box-shadow var(--dur) var(--ease);
 }
 
 .action-btn:hover {
-  filter: brightness(1.04);
+  filter: brightness(1.05);
+  box-shadow: 0 4px 12px rgba(47, 157, 82, 0.32), var(--shadow-md);
 }
 
 .action-btn:active {
   transform: translateY(1px);
 }
 
+.action-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+  filter: grayscale(0.35);
+}
+
 .action-btn2 {
-  border: 2px solid var(--green);
+  border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--ink);
   border-radius: var(--radius);
-  padding: 9px 18px;
+  padding: 10px 18px;
   font-size: 15px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  box-shadow: var(--shadow-sm);
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
 }
 
 .action-btn2:hover {
-  background: rgba(97, 198, 122, 0.12);
+  border-color: var(--green);
+  background: rgba(97, 198, 122, 0.1);
 }
 
 /* ---------- Toggle / segmented control ---------- */
@@ -48,35 +59,36 @@ button {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid var(--border);
-  border-radius: 0;
-  padding: 4px;
-  gap: 4px;
+  border-radius: var(--radius-pill);
+  padding: 3px;
+  gap: 2px;
   box-shadow: var(--shadow-md);
 }
 
 .toggle-btn {
-  padding: 8px 18px;
+  padding: 7px 16px;
   border: none;
   background: transparent;
-  border-radius: 0;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   font-size: 14px;
   font-family: var(--font);
   font-weight: 500;
   color: var(--muted);
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
   white-space: nowrap;
 }
 
 .toggle-btn:hover {
   color: var(--ink);
+  background: rgba(97, 198, 122, 0.12);
 }
 
 .toggle-btn.active {
-  background-image: linear-gradient(19deg, var(--green) 0%, var(--green-light) 100%);
+  background-image: linear-gradient(135deg, var(--green) 0%, var(--green-light) 100%);
   color: #fff;
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 1px 3px rgba(47, 157, 82, 0.32);
 }
 
 /* ---------- Auth / content pages ---------- */
@@ -114,13 +126,38 @@ button {
   align-items: center;
   padding: 2.2em 2em;
   margin: 0 auto;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border);
   box-shadow: var(--shadow-lg);
 }
 
 .auth-card h2 {
   margin: 0 0 0.5em;
   font-size: 1.5em;
+  letter-spacing: -0.01em;
+}
+
+.auth-points {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-points li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.auth-points svg {
+  flex: 0 0 auto;
+  color: var(--green-text);
 }
 
 .input {
@@ -128,18 +165,19 @@ button {
   display: block;
   padding: 13px 14px;
   font-size: 14px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   width: 100%;
   border: 1px solid var(--border);
   background: var(--surface-2);
   color: var(--ink);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease),
+    background var(--dur) var(--ease);
 }
 
 .input:focus {
   outline: none;
   border-color: var(--green);
-  box-shadow: 0 0 0 3px rgba(97, 198, 122, 0.2);
+  box-shadow: 0 0 0 3px var(--ring);
   background: var(--surface);
 }
 
@@ -196,70 +234,82 @@ button {
 
 
 /* ---------- About ---------- */
-#home {
-  display: flex;
-  height: 100%;
+.about-eyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--green-text);
 }
 
-#home .sign-box {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-
-.about-icon {
-  display: flex;
-  justify-content: center;
-}
-
-#about-text {
-  width: 350px;
-  text-align: center;
-}
-
-#about-text .italic {
-  font-size: 18px;
-  margin-bottom: 12px;
-}
-
-#about-text .bold {
-  display: block;
-  color: var(--green-dark);
-}
-
-#home .home-content {
+.about-card {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-}
-
-#list {
-  width: 460px;
-  text-align: left;
+  gap: 10px;
+  padding: 24px;
   background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 1.5em 2em;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
 }
 
-#list p {
-  margin: 0.6em 0;
+.about-card h2 {
+  margin: 0;
+  font-size: 1.25em;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
-#list .bold {
+.about-card p {
+  margin: 0;
+  font-size: 0.98em;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.about-card-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  margin-right: 8px;
-  border-radius: 50%;
-  background-image: linear-gradient(19deg, var(--green) 0%, var(--green-light) 100%);
-  color: #fff;
-  font-size: 13px;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius);
+  color: var(--green-text);
+  background: rgba(97, 198, 122, 0.14);
+}
+
+.about-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.95em;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.about-steps li span {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  border-radius: var(--radius-pill);
+  background: var(--chip);
+  color: var(--green-text);
+  font-size: 11px;
+  font-weight: 700;
 }
 
 /* ---------- Profile ---------- */

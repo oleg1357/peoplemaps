@@ -3,11 +3,15 @@ import { withDb, json } from "@/lib/api";
 import { NextResponse } from "next/server";
 import { getAdminContext, canManageMap, getMap } from "@/lib/admin";
 import {
-  countOwnedPublicMaps,
-  FREE_PUBLIC_MAP_LIMIT,
+  countOwnedMaps,
   getUserProfile,
   isPaidProfile,
 } from "@/lib/billing";
+import {
+  FREE_PRIVATE_MAP_LIMIT,
+  FREE_PUBLIC_MAP_LIMIT,
+  quotaMessage,
+} from "@/lib/plan";
 import { MAP_PROJECTION } from "@/sanity/lib/queries";
 import { serverClient, writeClient } from "@/sanity/lib/client";
 import { getServerSupabase } from "@/lib/supabase-server";
@@ -177,27 +181,19 @@ export async function POST(req: Request) {
 
   const isPublic = body.isPublic === "private" ? "private" : "public";
 
-  // Free-tier quota: up to FREE_PUBLIC_MAP_LIMIT public maps; private maps are
-  // a Pro feature. Global admins are exempt.
+  // Free-tier quota: up to FREE_PUBLIC_MAP_LIMIT public maps and
+  // FREE_PRIVATE_MAP_LIMIT private maps. Global admins are exempt.
   if (!ctx.isGlobalAdmin && ctx.userId) {
-    const [profile, publicCount] = await Promise.all([
+    const [profile, owned] = await Promise.all([
       getUserProfile(ctx.userId),
-      countOwnedPublicMaps(ctx.userId),
+      countOwnedMaps(ctx.userId, isPublic),
     ]);
-    const paid = isPaidProfile(profile);
-    if (!paid && isPublic === "private") {
-      return json(
-        { error: "Private maps are a Pro feature. Upgrade to Pro to make maps private." },
-        { status: 403 }
-      );
-    }
-    if (!paid && publicCount >= FREE_PUBLIC_MAP_LIMIT) {
-      return json(
-        {
-          error: `Free accounts can create up to ${FREE_PUBLIC_MAP_LIMIT} public maps. Upgrade to Pro for unlimited maps and private visibility.`,
-        },
-        { status: 403 }
-      );
+    if (!isPaidProfile(profile)) {
+      const limit =
+        isPublic === "private" ? FREE_PRIVATE_MAP_LIMIT : FREE_PUBLIC_MAP_LIMIT;
+      if (owned >= limit) {
+        return json({ error: quotaMessage(isPublic, limit) }, { status: 403 });
+      }
     }
   }
 
@@ -353,14 +349,22 @@ export async function PATCH(req: Request) {
   if (input.description !== undefined) patch.description = String(input.description ?? "");
   if (input.isPublic !== undefined && String(input.isPublic) !== "") {
     const nextIsPublic = input.isPublic === "private" ? "private" : "public";
-    // Private visibility is a Pro feature (enforced here, not just in the UI).
-    if (nextIsPublic === "private" && !ctx.isGlobalAdmin && ctx.userId) {
-      const profile = await getUserProfile(ctx.userId);
+    // Switching visibility moves the map into that visibility's free quota
+    // (2 public maps, 1 private): the map is left out of its own count.
+    if (!ctx.isGlobalAdmin && ctx.userId) {
+      const [profile, current, owned] = await Promise.all([
+        getUserProfile(ctx.userId),
+        getMap(String(mapId)),
+        countOwnedMaps(ctx.userId, nextIsPublic),
+      ]);
       if (!isPaidProfile(profile)) {
-        return json(
-          { error: "Private maps are a Pro feature. Upgrade to Pro to make maps private." },
-          { status: 403 }
-        );
+        const limit =
+          nextIsPublic === "private" ? FREE_PRIVATE_MAP_LIMIT : FREE_PUBLIC_MAP_LIMIT;
+        const alreadyThere = (current?.isPublic ?? "public") === nextIsPublic;
+        const used = alreadyThere ? Math.max(0, owned - 1) : owned;
+        if (used >= limit) {
+          return json({ error: quotaMessage(nextIsPublic, limit) }, { status: 403 });
+        }
       }
     }
     patch.isPublic = nextIsPublic;

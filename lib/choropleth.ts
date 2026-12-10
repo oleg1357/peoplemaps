@@ -115,11 +115,14 @@ export function legendTicks(
   return ticks;
 }
 
-// Compact number formatting: 1200 -> "1.2k", fractions kept to 1 decimal.
+// Compact number formatting: 1500 -> "1.5k", 2000 -> "2k", 2.5 -> "2.5".
 export function formatCompact(v: number): string {
-  if (Number.isInteger(v)) return String(v);
+  if (!Number.isFinite(v)) return "";
+  // Thousands are shortened first, so whole numbers like 1500 read "1.5k"
+  // instead of being printed in full.
   if (Math.abs(v) >= 1000) {
     return `${(v / 1000).toFixed(1).replace(/\.0$/, "")}k`;
   }
+  if (Number.isInteger(v)) return String(v);
   return v.toFixed(1);
 }

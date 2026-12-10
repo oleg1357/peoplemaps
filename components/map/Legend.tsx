@@ -12,7 +12,7 @@ interface LegendProps {
 }
 
 // Floating legend bar for a choropleth zone overlay. Shows the color ramp with
-// min/max labels, a title and an optional trust footnote (counts / as-of date).
+// tick labels, a title and an optional trust footnote (counts / as-of date).
 export function Legend({
   title,
   min,
@@ -29,8 +29,9 @@ export function Legend({
         style={{ background: rampGradient(ramp) }}
       />
       <div className="choropleth-legend-labels">
-        <span>{ticks[0]?.label ?? min}</span>
-        <span>{ticks[ticks.length - 1]?.label ?? max}</span>
+        {ticks.map((t, i) => (
+          <span key={i}>{t.label}</span>
+        ))}
       </div>
       {footnote && <div className="choropleth-legend-footnote">{footnote}</div>}
     </div>

@@ -3,6 +3,7 @@ import { COLLECTIONS } from "@/lib/mongodb";
 import { withDb, json, error, toObjectId, byIdFilter } from "@/lib/api";
 import { getAdminContext, canOnMap } from "@/lib/admin";
 import { logActivity } from "@/lib/activity";
+import { notifyModeration } from "@/lib/notifications";
 import type { Zone, ModerationStatus } from "@/lib/types";
 
 // Admin-only routes for zone management. Access mirrors spots: the map owner,
@@ -33,12 +34,24 @@ export async function GET(req: Request) {
 
 // PATCH /api/admin/zones  -> moderate (approve/reject), hide/restore, or edit
 export async function PATCH(req: Request) {
-  const { zoneId, moderation, hidden, name, description } = (await req.json()) as {
+  const {
+    zoneId,
+    moderation,
+    hidden,
+    name,
+    description,
+    value,
+    valueCount,
+    valueUpdatedAt,
+  } = (await req.json()) as {
     zoneId?: string;
     moderation?: ModerationStatus | null;
     hidden?: boolean;
     name?: string;
     description?: string | null;
+    value?: number | string | null;
+    valueCount?: number | string | null;
+    valueUpdatedAt?: string | null;
   };
   if (!zoneId) return error("Missing zoneId");
 
@@ -49,13 +62,20 @@ export async function PATCH(req: Request) {
     if (!oid) return error("Invalid zone id");
 
     const col = db.collection<Zone>(COLLECTIONS.zones);
-    const existing = await col.findOne(byIdFilter<Zone>(oid), { projection: { mapId: 1, name: 1 } });
+    const existing = await col.findOne(byIdFilter<Zone>(oid), {
+      projection: { mapId: 1, name: 1, createdBy: 1 },
+    });
     if (!existing) return error("Zone not found", 404);
 
+    const editsFields =
+      hidden !== undefined ||
+      name !== undefined ||
+      description !== undefined ||
+      value !== undefined ||
+      valueCount !== undefined ||
+      valueUpdatedAt !== undefined;
     const need: "approve" | "moderate" =
-      moderation !== undefined && hidden === undefined && name === undefined && description === undefined
-        ? "approve"
-        : "moderate";
+      moderation !== undefined && !editsFields ? "approve" : "moderate";
     const perm = await canOnMap(ctx, existing.mapId, need);
     if (!perm.ok) return error(perm.reason || "Forbidden", 403);
 
@@ -83,6 +103,39 @@ export async function PATCH(req: Request) {
     if (description !== undefined) {
       set.description = description === null ? null : String(description).slice(0, 300);
     }
+    if (Object.keys(set).length > 0) set.updatedAt = new Date().toISOString();
+    // Choropleth value + trust count. An entered value stamps its own "as of"
+    // time; clearing the value clears the stamp too, so the zone falls back to
+    // auto-aggregation from the spots inside it.
+    if (value !== undefined) {
+      if (value === null) {
+        set.value = null;
+        set.valueUpdatedAt = null;
+      } else {
+        const parsed = typeof value === "number" ? value : Number(value);
+        if (!Number.isFinite(parsed)) return error("Value must be a number.");
+        set.value = parsed;
+        set.valueUpdatedAt =
+          typeof valueUpdatedAt === "string" && valueUpdatedAt
+            ? valueUpdatedAt.slice(0, 40)
+            : new Date().toISOString();
+      }
+    }
+    if (valueCount !== undefined) {
+      if (valueCount === null) {
+        set.valueCount = null;
+      } else {
+        const parsed = typeof valueCount === "number" ? valueCount : Number(valueCount);
+        if (!Number.isInteger(parsed) || parsed < 0) {
+          return error("Count must be a whole number of 0 or more.");
+        }
+        set.valueCount = Math.min(parsed, 1_000_000);
+      }
+    }
+    if (valueUpdatedAt !== undefined && value === undefined) {
+      set.valueUpdatedAt =
+        valueUpdatedAt === null ? null : String(valueUpdatedAt).slice(0, 40);
+    }
 
     if (Object.keys(set).length === 0) return error("Nothing to update");
 
@@ -102,10 +155,22 @@ export async function PATCH(req: Request) {
       targetType: "zone",
       targetId: zoneId,
       targetName: existing.name,
-      detail: JSON.stringify({ moderation, hidden }),
+      detail: JSON.stringify({ moderation, hidden, value, valueCount }),
     });
 
     await col.updateOne(byIdFilter<Zone>(oid), { $set: set });
+
+    // Let the contributor know their zone was approved or rejected.
+    await notifyModeration(
+      "zone",
+      {
+        _id: zoneId,
+        mapId: existing.mapId,
+        name: existing.name,
+        createdBy: existing.createdBy,
+      },
+      moderation ?? undefined
+    );
     return json({ ok: true });
   });
 }

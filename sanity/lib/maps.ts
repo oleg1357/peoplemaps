@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { client } from "./client";
 import { MAP_CORE_FIELDS, MAP_FIELDS } from "./queries";
 import { fetchPublicMaps, clearDataCache, backendLive } from "@/lib/api-client";
+import { DEMO_MAPS } from "@/lib/demo-data";
 import type { MapDocument } from "@/lib/types";
 
 export function useMapById(id: string | null): {
@@ -51,10 +52,10 @@ export function useMaps(ownerId?: string | null): {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    // Demo mode has no backend — MapContext serves the seeded demo maps, so
-    // skip the network call entirely.
+    // Demo mode has no backend — the seeded maps stand in for the public list,
+    // so the map page has maps to pick from and its controls stay enabled.
     if (!backendLive) {
-      setMaps([]);
+      setMaps(DEMO_MAPS);
       setLoading(false);
       return;
     }

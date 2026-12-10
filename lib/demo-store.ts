@@ -11,7 +11,9 @@ import {
   DEMO_PHOTOS,
   DEMO_ZONES,
   DEMO_ROUTES,
+  DEMO_NOTIFICATIONS,
 } from "./demo-data";
+import { getUser } from "./auth-store";
 import type {
   Spot,
   Zone,
@@ -21,8 +23,13 @@ import type {
   SpotPhoto,
   SpotStatus,
   SpotReport,
+  ProfileData,
+  MapDocument,
+  MapBan,
+  NotificationEntry,
+  ModerationStatus,
 } from "./types";
-import type { MapData } from "./api-client";
+import type { MapData, MapDataOptions } from "./api-client";
 
 const LS = {
   spots: "peoplemaps_demo_spots",
@@ -33,6 +40,9 @@ const LS = {
   routes: "peoplemaps_demo_routes",
   votes: "peoplemaps_demo_votes",
   reports: "peoplemaps_demo_reports",
+  bans: "peoplemaps_demo_bans",
+  activity: "peoplemaps_demo_activity",
+  notifications: "peoplemaps_demo_notifications",
 } as const;
 
 function readCollection<T>(key: string, seed: T[]): T[] {
@@ -66,6 +76,79 @@ function currentUserId(): string | null {
   return window.localStorage.getItem("peoplemaps_user_id");
 }
 
+// Audit trail for the demo admin's Activity tab: the same entries the API
+// routes log, kept in localStorage.
+export interface DemoActivity {
+  _id: string;
+  mapId: string;
+  actorId: string | null;
+  action: string;
+  targetType: "spot" | "zone" | "route" | "map";
+  targetId?: string | null;
+  targetName?: string | null;
+  detail?: string | null;
+  createdAt: string;
+}
+
+function logDemoActivity(
+  entry: Omit<DemoActivity, "_id" | "createdAt" | "actorId">
+): void {
+  const list = readCollection<DemoActivity>(LS.activity, []);
+  writeCollection(LS.activity, [
+    {
+      ...entry,
+      _id: uid("activity"),
+      actorId: currentUserId(),
+      createdAt: new Date().toISOString(),
+    },
+    ...list,
+  ].slice(0, 500));
+}
+
+// Notifications for a contributor, mirroring lib/notifications.ts (the alerts
+// the moderation and comment routes write) in localStorage.
+function pushDemoNotification(
+  entry: Omit<NotificationEntry, "_id" | "createdAt" | "read">
+): void {
+  if (!entry.userId) return;
+  saveNotifications(
+    [
+      {
+        ...entry,
+        _id: uid("notification"),
+        read: false,
+        createdAt: new Date().toISOString(),
+      },
+      ...notifications(),
+    ].slice(0, 200)
+  );
+}
+
+const NOTIFICATION_NOUN = { spot: "spot", zone: "zone", route: "route" } as const;
+
+// Same message and deep link as the server's notifyModeration(). Content you
+// moderate yourself is skipped: your own action needs no alert.
+function notifyDemoModeration(
+  targetType: "spot" | "zone" | "route",
+  target: { _id?: string; mapId: string; name: string; createdBy?: string | null },
+  moderation: ModerationStatus | undefined
+): void {
+  if (!target._id || !target.createdBy || target.createdBy === currentUserId()) return;
+  if (moderation !== "approved" && moderation !== "rejected") return;
+  const params = new URLSearchParams({ map: target.mapId });
+  if (targetType === "spot") params.set("spot", target._id);
+  pushDemoNotification({
+    userId: target.createdBy,
+    mapId: target.mapId,
+    kind: `${targetType}.${moderation}`,
+    targetType,
+    targetId: target._id,
+    targetName: target.name,
+    message: `Your ${NOTIFICATION_NOUN[targetType]} “${target.name}” was ${moderation}.`,
+    href: `/map?${params.toString()}`,
+  });
+}
+
 function spots(): Spot[] {
   return readCollection<Spot>(LS.spots, DEMO_SPOTS);
 }
@@ -87,6 +170,9 @@ function routes(): Route[] {
 function votes(): { reviewId: string; userId: string }[] {
   return readCollection(LS.votes, []);
 }
+function notifications(): NotificationEntry[] {
+  return readCollection<NotificationEntry>(LS.notifications, DEMO_NOTIFICATIONS);
+}
 
 const saveSpots = (v: Spot[]) => writeCollection(LS.spots, v);
 const saveReviews = (v: Review[]) => writeCollection(LS.reviews, v);
@@ -96,6 +182,8 @@ const saveZones = (v: Zone[]) => writeCollection(LS.zones, v);
 const saveRoutes = (v: Route[]) => writeCollection(LS.routes, v);
 const saveVotes = (v: { reviewId: string; userId: string }[]) => writeCollection(LS.votes, v);
 const saveReports = (v: SpotReport[]) => writeCollection(LS.reports, v);
+const saveNotifications = (v: NotificationEntry[]) =>
+  writeCollection(LS.notifications, v);
 
 function isPublic<T extends { moderation?: string; hidden?: boolean }>(doc: T): boolean {
   return (doc.moderation === "approved" || !doc.moderation) && doc.hidden !== true;
@@ -111,13 +199,46 @@ function votedBy(reviewId: string, userId: string | null): boolean {
 
 // ---- Map data (single batched request, mirrors GET /api/map-data) ----
 
-export async function demoFetchMapData(mapId: string): Promise<MapData> {
-  const userId = currentUserId();
-  const allSpots = spots();
-  const mapSpots = allSpots
-    .filter((s) => s.mapId === mapId && isPublic(s))
+const DEFAULT_SPOT_LIMIT = 2000;
+const MAX_SPOT_LIMIT = 5000;
+
+// Same windowing as GET /api/map-data: `bbox` keeps the spots inside the
+// visible bounds and `limit` caps them, with the total in the payload.
+function inBbox(
+  spot: Spot,
+  bbox: MapDataOptions["bbox"]
+): boolean {
+  if (!bbox) return true;
+  const [south, west, north, east] = bbox;
+  return spot.lat >= south && spot.lat <= north && spot.lng >= west && spot.lng <= east;
+}
+
+function publicSpotsInWindow(mapId: string, opts: MapDataOptions): Spot[] {
+  return spots()
+    .filter((s) => s.mapId === mapId && isPublic(s) && inBbox(s, opts.bbox))
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
     .map((s) => ({ ...s, _id: s._id! }));
+}
+
+export async function demoFetchSpotsInView(
+  mapId: string,
+  bbox: [number, number, number, number],
+  limit = 1000
+): Promise<{ spots: Spot[]; total: number; truncated: boolean }> {
+  const all = publicSpotsInWindow(mapId, { bbox });
+  const list = all.slice(0, Math.min(limit, MAX_SPOT_LIMIT));
+  return { spots: list, total: all.length, truncated: list.length < all.length };
+}
+
+export async function demoFetchMapData(
+  mapId: string,
+  opts: MapDataOptions = {}
+): Promise<MapData> {
+  const userId = currentUserId();
+  const limit = Math.min(opts.limit ?? DEFAULT_SPOT_LIMIT, MAX_SPOT_LIMIT);
+  const matching = publicSpotsInWindow(mapId, opts);
+  const spotsTotal = matching.length;
+  const mapSpots = matching.slice(0, limit);
 
   const mapZones = zones()
     .filter((z) => z.mapId === mapId && isPublic(z))
@@ -153,6 +274,8 @@ export async function demoFetchMapData(mapId: string): Promise<MapData> {
     photos: mapPhotos,
     zones: mapZones,
     routes: mapRoutes,
+    spotsTotal,
+    spotsTruncated: mapSpots.length < spotsTotal,
   };
 }
 
@@ -178,6 +301,13 @@ export async function demoCreateSpot(
     hidden: false,
   };
   saveSpots([spot, ...spots()]);
+  logDemoActivity({
+    mapId: input.mapId,
+    action: "spot.create",
+    targetType: "spot",
+    targetId: spot._id,
+    targetName: spot.name,
+  });
   const data = await demoFetchMapData(input.mapId);
   return { spot, spots: data.spots };
 }
@@ -210,6 +340,16 @@ export async function demoUpdateOwnSpot(
 }
 
 export async function demoDeleteSpot(spotId: string): Promise<void> {
+  const target = spots().find((x) => x._id === spotId);
+  if (target) {
+    logDemoActivity({
+      mapId: target.mapId,
+      action: "spot.destroy",
+      targetType: "spot",
+      targetId: spotId,
+      targetName: target.name,
+    });
+  }
   const revs = reviews().filter((r) => r.spotId === spotId);
   const revIds = revs.map((r) => r._id!).filter(Boolean);
   saveSpots(spots().filter((s) => s._id !== spotId));
@@ -227,11 +367,20 @@ export async function demoCreateZone(
   const zone: Zone = {
     ...input,
     _id: uid("zone"),
+    // The demo user owns what they draw, so they can edit or remove it later.
+    createdBy: input.createdBy ?? currentUserId(),
     createdAt: new Date().toISOString(),
-    moderation: "approved",
+    moderation: input.moderation ?? "approved",
     hidden: false,
   };
   saveZones([zone, ...zones()]);
+  logDemoActivity({
+    mapId: input.mapId,
+    action: "zone.create",
+    targetType: "zone",
+    targetId: zone._id,
+    targetName: zone.name,
+  });
   const data = await demoFetchMapData(input.mapId);
   return { zone, zones: data.zones };
 }
@@ -242,13 +391,66 @@ export async function demoCreateRoute(
   const route: Route = {
     ...input,
     _id: uid("route"),
+    createdBy: input.createdBy ?? currentUserId(),
     createdAt: new Date().toISOString(),
-    moderation: "approved",
+    moderation: input.moderation ?? "approved",
     hidden: false,
   };
   saveRoutes([route, ...routes()]);
+  logDemoActivity({
+    mapId: input.mapId,
+    action: "route.create",
+    targetType: "route",
+    targetId: route._id,
+    targetName: route.name,
+  });
   const data = await demoFetchMapData(input.mapId);
   return { route, routes: data.routes };
+}
+
+// Edit a zone/route the demo user drew: fields, geometry, or a redraw.
+export async function demoUpdateZone(
+  zoneId: string,
+  patch: Partial<Omit<Zone, "_id" | "mapId" | "createdAt">>
+): Promise<{ zone: Zone; zones: Zone[] } | null> {
+  const all = zones();
+  const existing = all.find((z) => z._id === zoneId);
+  if (!existing) return null;
+  const zone: Zone = { ...existing, ...patch };
+  saveZones(all.map((z) => (z._id === zoneId ? zone : z)));
+  const data = await demoFetchMapData(zone.mapId);
+  return { zone, zones: data.zones };
+}
+
+export async function demoDeleteZone(zoneId: string): Promise<Zone[]> {
+  const all = zones();
+  const existing = all.find((z) => z._id === zoneId);
+  saveZones(all.filter((z) => z._id !== zoneId));
+  if (!existing) return [];
+  const data = await demoFetchMapData(existing.mapId);
+  return data.zones;
+}
+
+export async function demoUpdateRoute(
+  routeId: string,
+  patch: Partial<Omit<Route, "_id" | "mapId" | "createdAt">>
+): Promise<{ route: Route; routes: Route[] } | null> {
+  const all = routes();
+  const existing = all.find((r) => r._id === routeId);
+  if (!existing) return null;
+  const route: Route = { ...existing, ...patch };
+  saveRoutes(all.map((r) => (r._id === routeId ? route : r)));
+  const data = await demoFetchMapData(route.mapId);
+  return { route, routes: data.routes };
+}
+
+export async function demoDeleteRoute(routeId: string): Promise<Route[]> {
+  const all = routes();
+  const existing = all.find((r) => r._id === routeId);
+  saveRoutes(all.filter((r) => r._id !== routeId));
+  if (!existing) return [];
+  const data = await demoFetchMapData(existing.mapId);
+  return data.routes;
 }
 
 // ---- Reviews ----
@@ -334,6 +536,25 @@ export async function demoAddComment(
     if (!parent) return null;
   }
   saveComments([...comments(), doc]);
+  // Same alert as the comment route: the review's author hears about it (unless
+  // they are the one replying).
+  const review = reviews().find((r) => r._id === reviewId);
+  const spot = review?.spotId
+    ? spots().find((s) => s._id === review.spotId)
+    : undefined;
+  const author = review?.user_fk;
+  if (review && spot && author && author !== doc.user_fk) {
+    pushDemoNotification({
+      userId: author,
+      mapId: spot.mapId,
+      kind: "review.reply",
+      targetType: "review",
+      targetId: reviewId,
+      targetName: spot.name,
+      message: `${doc.authorName?.trim() || "Someone"} replied to your review of “${spot.name}”.`,
+      href: `/map?map=${encodeURIComponent(spot.mapId)}&spot=${encodeURIComponent(spot._id ?? "")}`,
+    });
+  }
   return doc;
 }
 
@@ -441,4 +662,580 @@ export async function demoReportSpot(
     },
   ]);
   return { ok: true, alreadyReported: false };
+}
+
+// ---- Profile / "my contributions" (demo mirror of GET /api/me) ----
+// Everything is derived from the seeded collections for the signed-in demo user,
+// so the dashboard shows the same stats and lists as the backend path.
+
+export async function demoFetchProfile(): Promise<ProfileData> {
+  const userId = currentUserId();
+  const account = getUser(userId);
+  const user = {
+    id: userId ?? "",
+    email: account?.email ?? null,
+    firstName: account?.firstName ?? "",
+    lastName: account?.lastName ?? "",
+    displayName: account
+      ? `${account.firstName} ${account.lastName}`.trim()
+      : "",
+    initials: (
+      account?.firstName?.slice(0, 1) ||
+      account?.email?.slice(0, 1) ||
+      "?"
+    ).toUpperCase(),
+    memberSince: null,
+  };
+  const empty: ProfileData = {
+    user,
+    stats: {
+      spots: 0,
+      reviews: 0,
+      comments: 0,
+      photos: 0,
+      votes: 0,
+      helpfulReceived: 0,
+      mapsOwned: 0,
+    },
+    maps: [],
+    contributions: { spots: [], reviews: [], comments: [], photos: [] },
+  };
+  if (!userId) return empty;
+
+  const allSpots = spots();
+  const allReviews = reviews();
+  const allComments = comments();
+  const allPhotos = photos();
+  const byId = new Map(allSpots.map((s) => [s._id ?? "", s]));
+  const mapById = (id: string) => DEMO_MAPS.find((m) => m._id === id) ?? null;
+
+  const mySpots = allSpots.filter((s) => s.createdBy === userId && !s.hidden);
+  const myReviews = allReviews.filter((r) => r.user_fk === userId);
+  const myComments = allComments.filter((c) => c.user_fk === userId);
+  const myPhotos = allPhotos.filter((p) => p.uploader_fk === userId);
+  const myMaps = DEMO_MAPS.filter((m) => m.ownerId === userId);
+
+  const spotName = (spotId: string) => byId.get(spotId)?.name ?? "Removed spot";
+  const spotMap = (spotId: string) => {
+    const spot = byId.get(spotId);
+    return spot ? mapById(spot.mapId) : null;
+  };
+
+  return {
+    user,
+    stats: {
+      spots: mySpots.length,
+      reviews: myReviews.length,
+      comments: myComments.length,
+      photos: myPhotos.length,
+      votes: votes().filter((v) => v.userId === userId).length,
+      helpfulReceived: myReviews.reduce(
+        (sum, r) => sum + helpfulCountFor(r._id ?? ""),
+        0
+      ),
+      mapsOwned: myMaps.length,
+    },
+    maps: myMaps.map((m) => ({
+      _id: m._id,
+      title: m.title,
+      slug: m.slug ?? null,
+      description: m.description ?? "",
+      accentColor: m.accentColor ?? null,
+      spotCount: allSpots.filter((s) => s.mapId === m._id && isPublic(s)).length,
+      coverUrl: null,
+    })),
+    contributions: {
+      spots: mySpots.map((s) => ({
+        _id: s._id!,
+        mapId: s.mapId,
+        mapTitle: mapById(s.mapId)?.title ?? "Map",
+        mapSlug: mapById(s.mapId)?.slug ?? null,
+        name: s.name,
+        city: s.city,
+        status: s.status,
+        moderation: s.moderation,
+        marker: s.marker ?? null,
+        markerColor: s.markerColor ?? null,
+        createdAt: s.createdAt,
+      })),
+      reviews: myReviews.map((r) => ({
+        _id: r._id!,
+        spotId: r.spotId,
+        spotName: spotName(r.spotId),
+        mapId: byId.get(r.spotId)?.mapId ?? "",
+        mapTitle: spotMap(r.spotId)?.title ?? "Map",
+        mapSlug: spotMap(r.spotId)?.slug ?? null,
+        score: r.score,
+        review: r.review,
+        date: r.date,
+      })),
+      comments: myComments.map((c) => {
+        const review = allReviews.find((r) => r._id === c.reviewId);
+        return {
+          _id: c._id!,
+          spotId: review?.spotId ?? "",
+          spotName: review ? spotName(review.spotId) : "Removed spot",
+          reviewText: review?.review ?? "",
+          text: c.text,
+          date: c.date,
+        };
+      }),
+      photos: myPhotos.map((p) => ({
+        _id: p._id!,
+        spotId: p.spotId,
+        spotName: spotName(p.spotId),
+        mapId: byId.get(p.spotId)?.mapId ?? "",
+        mapSlug: spotMap(p.spotId)?.slug ?? null,
+        dataUrl: p.url ?? p.dataUrl ?? "",
+        date: p.date,
+      })),
+    },
+  };
+}
+
+
+// ---- Admin (demo): listings, moderation, hides, reports & bans ----
+// The admin panel works without a backend by reading and writing the same
+// localStorage collections the map uses. Map documents live in DEMO_MAPS, so the
+// per-map settings edits apply for the session only.
+
+export async function demoFetchAdminMaps(): Promise<{
+  maps: (MapDocument & {
+    spotTotal: number;
+    spotPending: number;
+    spotHidden: number;
+    role?: "owner";
+  })[];
+  owned: (MapDocument & {
+    spotTotal: number;
+    spotPending: number;
+    spotHidden: number;
+    role?: "owner";
+  })[];
+  isAdmin: boolean;
+}> {
+  const userId = currentUserId();
+  const entries = DEMO_MAPS.map((m) => {
+    const list = spots().filter((s) => s.mapId === m._id);
+    return {
+      ...m,
+      spotTotal: list.length,
+      spotPending: list.filter((s) => s.moderation === "pending").length,
+      spotHidden: list.filter((s) => s.hidden === true).length,
+      ...(m.ownerId && m.ownerId === userId ? { role: "owner" as const } : {}),
+    };
+  });
+  return {
+    maps: entries,
+    owned: entries.filter((m) => m.role === "owner"),
+    isAdmin: false,
+  };
+}
+
+// Session-only map settings edit: writes onto the seeded document in DEMO_MAPS.
+export async function demoUpdateMapSettings(
+  mapId: string,
+  input: Partial<MapDocument>
+): Promise<MapDocument | null> {
+  const map = DEMO_MAPS.find((m) => m._id === mapId);
+  if (!map) return null;
+  Object.assign(map, input);
+  return map;
+}
+
+const mapSpots = (mapId: string) => spots().filter((s) => s.mapId === mapId);
+const mapZones = (mapId: string) => zones().filter((z) => z.mapId === mapId);
+const mapRoutes = (mapId: string) => routes().filter((r) => r.mapId === mapId);
+
+export async function demoFetchAdminSpots(mapId: string): Promise<{
+  spots: Spot[];
+  pending: number;
+  hidden: number;
+  total: number;
+}> {
+  const list = mapSpots(mapId);
+  return {
+    spots: list,
+    pending: list.filter((s) => s.moderation === "pending").length,
+    hidden: list.filter((s) => s.hidden === true).length,
+    total: list.length,
+  };
+}
+
+export async function demoModerateSpot(
+  spotId: string,
+  moderation: Spot["moderation"]
+): Promise<void> {
+  const userId = currentUserId();
+  const reviewedAt = new Date().toISOString();
+  const target = spots().find((x) => x._id === spotId);
+  if (target) {
+    logDemoActivity({
+      mapId: target.mapId,
+      action: moderation === "approved" ? "spot.approve" : "spot.reject",
+      targetType: "spot",
+      targetId: spotId,
+      targetName: target.name,
+    });
+    notifyDemoModeration("spot", target, moderation);
+  }
+  saveSpots(
+    spots().map((s) =>
+      s._id === spotId
+        ? {
+            ...s,
+            moderation,
+            reviewedBy: userId,
+            reviewedAt,
+            hidden: moderation === "approved" ? false : s.hidden,
+          }
+        : s
+    )
+  );
+}
+
+export async function demoSetSpotHidden(
+  spotId: string,
+  hidden: boolean
+): Promise<void> {
+  const target = spots().find((x) => x._id === spotId);
+  if (target) {
+    logDemoActivity({
+      mapId: target.mapId,
+      action: hidden ? "spot.hide" : "spot.restore",
+      targetType: "spot",
+      targetId: spotId,
+      targetName: target.name,
+    });
+  }
+  saveSpots(spots().map((s) => (s._id === spotId ? { ...s, hidden } : s)));
+}
+
+export async function demoUpdateSpotFields(
+  spotId: string,
+  fields: Partial<Spot>
+): Promise<void> {
+  saveSpots(spots().map((s) => (s._id === spotId ? { ...s, ...fields } : s)));
+}
+
+export async function demoFetchAdminZones(mapId: string): Promise<{
+  zones: Zone[];
+  pending: number;
+  hidden: number;
+  total: number;
+}> {
+  const list = mapZones(mapId);
+  return {
+    zones: list,
+    pending: list.filter((z) => z.moderation === "pending").length,
+    hidden: list.filter((z) => z.hidden === true).length,
+    total: list.length,
+  };
+}
+
+export async function demoModerateZone(
+  zoneId: string,
+  moderation: Zone["moderation"]
+): Promise<void> {
+  const target = zones().find((z) => z._id === zoneId);
+  if (target) {
+    logDemoActivity({
+      mapId: target.mapId,
+      action: moderation === "approved" ? "zone.approve" : "zone.reject",
+      targetType: "zone",
+      targetId: zoneId,
+      targetName: target.name,
+    });
+    notifyDemoModeration("zone", target, moderation);
+  }
+  saveZones(
+    zones().map((z) =>
+      z._id === zoneId
+        ? { ...z, moderation, hidden: moderation === "approved" ? false : z.hidden }
+        : z
+    )
+  );
+}
+
+export async function demoSetZoneHidden(
+  zoneId: string,
+  hidden: boolean
+): Promise<void> {
+  const target = zones().find((z) => z._id === zoneId);
+  if (target) {
+    logDemoActivity({
+      mapId: target.mapId,
+      action: hidden ? "zone.hide" : "zone.restore",
+      targetType: "zone",
+      targetId: zoneId,
+      targetName: target.name,
+    });
+  }
+  saveZones(zones().map((z) => (z._id === zoneId ? { ...z, hidden } : z)));
+}
+
+export async function demoFetchAdminRoutes(mapId: string): Promise<{
+  routes: Route[];
+  pending: number;
+  hidden: number;
+  total: number;
+}> {
+  const list = mapRoutes(mapId);
+  return {
+    routes: list,
+    pending: list.filter((r) => r.moderation === "pending").length,
+    hidden: list.filter((r) => r.hidden === true).length,
+    total: list.length,
+  };
+}
+
+export async function demoModerateRoute(
+  routeId: string,
+  moderation: Route["moderation"]
+): Promise<void> {
+  const target = routes().find((r) => r._id === routeId);
+  if (target) {
+    logDemoActivity({
+      mapId: target.mapId,
+      action: moderation === "approved" ? "route.approve" : "route.reject",
+      targetType: "route",
+      targetId: routeId,
+      targetName: target.name,
+    });
+    notifyDemoModeration("route", target, moderation);
+  }
+  saveRoutes(
+    routes().map((r) =>
+      r._id === routeId
+        ? { ...r, moderation, hidden: moderation === "approved" ? false : r.hidden }
+        : r
+    )
+  );
+}
+
+export async function demoSetRouteHidden(
+  routeId: string,
+  hidden: boolean
+): Promise<void> {
+  const target = routes().find((r) => r._id === routeId);
+  if (target) {
+    logDemoActivity({
+      mapId: target.mapId,
+      action: hidden ? "route.hide" : "route.restore",
+      targetType: "route",
+      targetId: routeId,
+      targetName: target.name,
+    });
+  }
+  saveRoutes(routes().map((r) => (r._id === routeId ? { ...r, hidden } : r)));
+}
+
+// Reports & bans live in their own localStorage collections.
+export async function demoFetchAdminReports(
+  mapId: string,
+  status: "open" | "resolved" = "open"
+): Promise<SpotReport[]> {
+  return readCollection<SpotReport>(LS.reports, []).filter(
+    (r) => r.mapId === mapId && r.status === status
+  );
+}
+
+export async function demoResolveReport(reportId: string): Promise<void> {
+  saveReports(
+    readCollection<SpotReport>(LS.reports, []).map((r) =>
+      r._id === reportId
+        ? { ...r, status: "resolved", resolvedAt: new Date().toISOString() }
+        : r
+    )
+  );
+}
+
+export async function demoFetchAdminBans(mapId: string): Promise<MapBan[]> {
+  return readCollection<MapBan>(LS.bans, []).filter((b) => b.mapId === mapId);
+}
+
+export async function demoBanUser(
+  mapId: string,
+  userId: string,
+  reason: string
+): Promise<void> {
+  const bans = readCollection<MapBan>(LS.bans, []);
+  if (bans.some((b) => b.mapId === mapId && b.userId === userId)) return;
+  logDemoActivity({
+    mapId,
+    action: "user.ban",
+    targetType: "map",
+    targetId: userId,
+    targetName: userId,
+    detail: reason.slice(0, 200),
+  });
+  writeCollection(LS.bans, [
+    ...bans,
+    {
+      _id: uid("ban"),
+      mapId,
+      userId,
+      reason,
+      bannedBy: currentUserId() ?? "",
+      createdAt: new Date().toISOString(),
+    },
+  ]);
+}
+
+export async function demoUnbanUser(
+  mapId: string,
+  userId: string
+): Promise<void> {
+  writeCollection(
+    LS.bans,
+    readCollection<MapBan>(LS.bans, []).filter(
+      (b) => !(b.mapId === mapId && b.userId === userId)
+    )
+  );
+}
+
+export async function demoFetchAdminActivity(
+  mapId: string,
+  limit = 100,
+  filters?: { action?: string; actorId?: string; dateFrom?: string; dateTo?: string }
+): Promise<DemoActivity[]> {
+  return readCollection<DemoActivity>(LS.activity, [])
+    .filter((e) => e.mapId === mapId)
+    .filter((e) => (filters?.action ? e.action === filters.action : true))
+    .filter((e) => (filters?.actorId ? e.actorId === filters.actorId : true))
+    .filter((e) => (filters?.dateFrom ? e.createdAt >= filters.dateFrom : true))
+    .filter((e) => (filters?.dateTo ? e.createdAt <= filters.dateTo : true))
+    .slice(0, limit);
+}
+
+// Per-contributor counts for the admin "Contributors" tab, aggregated from the
+// same seeded collections the API route sums up.
+export async function demoFetchMapContributors(mapId: string): Promise<
+  {
+    userId: string | null;
+    spots: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    hidden: number;
+    zones: number;
+    routes: number;
+    reviews: number;
+    comments: number;
+    photos: number;
+    total: number;
+    lastActive: string | null;
+  }[]
+> {
+  const allSpots = spots().filter((s) => s.mapId === mapId);
+  const spotIds = new Set(allSpots.map((s) => s._id));
+  const allZones = zones().filter((z) => z.mapId === mapId);
+  const allRoutes = routes().filter((r) => r.mapId === mapId);
+  const allReviews = reviews().filter((r) => spotIds.has(r.spotId));
+  const reviewIds = new Set(allReviews.map((r) => r._id));
+  const allComments = comments().filter((c) => reviewIds.has(c.reviewId));
+  const allPhotos = photos().filter((p) => spotIds.has(p.spotId));
+
+  const rows = new Map<string, {
+    userId: string | null;
+    spots: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    hidden: number;
+    zones: number;
+    routes: number;
+    reviews: number;
+    comments: number;
+    photos: number;
+    total: number;
+    lastActive: string | null;
+  }>();
+
+  const row = (userId: string | null) => {
+    const key = userId ?? "anonymous";
+    let r = rows.get(key);
+    if (!r) {
+      r = {
+        userId,
+        spots: 0,
+        pending: 0,
+        approved: 0,
+        rejected: 0,
+        hidden: 0,
+        zones: 0,
+        routes: 0,
+        reviews: 0,
+        comments: 0,
+        photos: 0,
+        total: 0,
+        lastActive: null,
+      };
+      rows.set(key, r);
+    }
+    return r;
+  };
+  // Count one contribution and keep the newest date as "last active".
+  const count = (
+    userId: string | null,
+    key: "zones" | "routes" | "reviews" | "comments" | "photos",
+    date: string | null
+  ) => {
+    const r = row(userId);
+    r[key] += 1;
+    r.total += 1;
+    if (date && (!r.lastActive || date > r.lastActive)) r.lastActive = date;
+  };
+
+  for (const spot of allSpots) {
+    const r = row(spot.createdBy ?? null);
+    r.spots += 1;
+    r.total += 1;
+    const mod = spot.moderation ?? "approved";
+    if (mod === "pending") r.pending += 1;
+    else if (mod === "rejected") r.rejected += 1;
+    else r.approved += 1;
+    if (spot.hidden) r.hidden += 1;
+    if (!r.lastActive || spot.createdAt > r.lastActive) r.lastActive = spot.createdAt;
+  }
+  for (const zone of allZones) count(zone.createdBy ?? null, "zones", zone.createdAt);
+  for (const route of allRoutes) count(route.createdBy ?? null, "routes", route.createdAt);
+  for (const review of allReviews) count(review.user_fk ?? null, "reviews", review.date);
+  for (const comment of allComments) count(comment.user_fk ?? null, "comments", comment.date);
+  for (const photo of allPhotos) count(photo.uploader_fk ?? null, "photos", photo.date);
+
+  return [...rows.values()].sort((a, b) => b.total - a.total);
+}
+
+// ---- Notifications (GET /api/notifications + PATCH) ----
+
+export async function demoFetchNotifications(): Promise<{
+  notifications: NotificationEntry[];
+  unread: number;
+}> {
+  const userId = currentUserId();
+  if (!userId) return { notifications: [], unread: 0 };
+  const mine = notifications()
+    .filter((n) => n.userId === userId)
+    .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  return {
+    notifications: mine.slice(0, 30),
+    unread: mine.filter((n) => !n.read).length,
+  };
+}
+
+// Pass ids to mark just those; nothing to mark every unread one.
+export async function demoMarkNotificationsRead(ids?: string[]): Promise<void> {
+  const userId = currentUserId();
+  if (!userId) return;
+  const only = ids && ids.length > 0 ? new Set(ids) : null;
+  saveNotifications(
+    notifications().map((n) =>
+      n.userId === userId &&
+      !n.read &&
+      (!only || (n._id !== undefined && only.has(n._id)))
+        ? { ...n, read: true }
+        : n
+    )
+  );
 }

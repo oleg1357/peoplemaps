@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { selectInputCls } from "@/lib/utils";
 import {
@@ -37,8 +37,8 @@ import {
   moderateZonesBatch,
   moderateRoutesBatch,
   exportMapBlob,
+  importMapData,
   fetchMapContributors,
-  fetchBillingStatus,
   createCheckoutSession,
   createPortalSession,
   backendLive,
@@ -55,6 +55,8 @@ import {
   type BatchModerationAction,
 } from "@/lib/api-client";
 import type { Spot, Zone, Route, MapBan, MapContributorEntry } from "@/lib/types";
+import { formatCompact } from "@/lib/choropleth";
+import { FREE_PRIVATE_MAP_LIMIT, FREE_PUBLIC_MAP_LIMIT } from "@/lib/plan";
 import {
   ALL_CAPABILITIES,
   ROLE_CAPABILITIES,
@@ -185,7 +187,18 @@ export function MarkerPicker({
   );
 }
 
-export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
+export function AdminPanel({
+  initialMapId,
+  billing,
+  onBillingChange,
+}: {
+  initialMapId?: string | null;
+  // The plan and its quota come from the dashboard (one fetch for both the
+  // header and this panel); `onBillingChange` reloads them after a map is
+  // created, deleted or switched between public and private.
+  billing: BillingStatus | null;
+  onBillingChange: () => Promise<void>;
+}) {
   const { user } = useAuth();
   const [maps, setMaps] = useState<AdminMapEntry[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -243,14 +256,6 @@ export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
   const [copied, setCopied] = useState(false);
 
   // Free-tier quota + subscription state.
-  const [billing, setBilling] = useState<BillingStatus>({
-    plan: "free",
-    isPaid: !backendLive,
-    subscriptionStatus: null,
-    publicMapCount: 0,
-    freePublicLimit: 3,
-    paddleConfigured: false,
-  });
   const [upgradeBusy, setUpgradeBusy] = useState(false);
   const [manageBusy, setManageBusy] = useState(false);
 
@@ -327,24 +332,6 @@ export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
     };
   }, [user, initialMapId]);
 
-  // Load the free-tier quota + subscription state once signed in.
-  useEffect(() => {
-    if (!user || !backendLive) return;
-    let active = true;
-    fetchBillingStatus()
-      .then((b) => {
-        if (!active) return;
-        setBilling(b);
-      })
-      .catch(() => {
-        if (!active) return;
-        // Keep the free defaults on failure; the server still enforces limits.
-      });
-    return () => {
-      active = false;
-    };
-  }, [user]);
-
   // Redirect the user to Paddle hosted checkout to subscribe to Pro.
   const handleUpgrade = async () => {
     if (upgradeBusy) return;
@@ -389,7 +376,7 @@ export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
       setCreateTitle("");
       setCreateDesc("");
       setCreating(false);
-      await loadMaps();
+      await Promise.all([loadMaps(), onBillingChange()]);
     } catch (err) {
       setCreateError((err as Error).message || "Failed to create map.");
     } finally {
@@ -756,10 +743,24 @@ export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
 
   const handleSaveZoneEdit = async () => {
     if (!zoneEdit) return;
+    const stored = zoneData?.zones.find((z) => z._id === zoneEdit._id);
+    const value = Number.isFinite(zoneEdit.value) ? (zoneEdit.value as number) : null;
+    const valueCount = Number.isFinite(zoneEdit.valueCount)
+      ? (zoneEdit.valueCount as number)
+      : null;
+    // Choropleth value + trust count. Only push them when the numbers actually
+    // changed, so saving a rename doesn't restamp "value as of" on an old
+    // measurement (blank means "auto-aggregate from the spots inside").
+    const valueFields: { value?: number | null; valueCount?: number | null } = {};
+    if ((stored?.value ?? null) !== value) valueFields.value = value;
+    if ((stored?.valueCount ?? null) !== valueCount) {
+      valueFields.valueCount = valueCount;
+    }
     try {
       await updateZoneFields(zoneEdit._id!, {
         name: zoneEdit.name,
         description: zoneEdit.description ?? null,
+        ...valueFields,
       });
     } catch (e) {
       setError((e as Error).message || "Save failed");
@@ -839,6 +840,8 @@ export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
         );
         setSettingsSaved(true);
         setTimeout(() => setSettingsSaved(false), 2500);
+        // A visibility switch moves the map into another free quota.
+        await onBillingChange();
       }
     } catch (err) {
       setSettingsError((err as Error).message || "Failed to save settings.");
@@ -853,7 +856,7 @@ export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
     try {
       await destroyMap(activeMap._id);
       setConfirmDeleteMap(false);
-      await loadMaps();
+      await Promise.all([loadMaps(), onBillingChange()]);
       setView("spots");
     } catch (err) {
       setSettingsError((err as Error).message || "Failed to delete map.");
@@ -923,6 +926,41 @@ export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
   const handleRejectAllPendingRoutes = () =>
     runPendingBatch(moderateRoutesBatch, pendingRouteIds(), "reject");
 
+  const importInput = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+  const [importMsg, setImportMsg] = useState("");
+
+  // "1 spot" / "3 spots" — the import summary has to read properly.
+  const plural = (n: number, one: string) =>
+    `${n} ${n === 1 ? one : `${one}s`}`;
+
+  // GeoJSON import: spots become spots, polygons zones and lines routes. Works
+  // in demo mode too (it writes the shapes to localStorage).
+  const handleImport = async (file: File) => {
+    if (!activeMap) return;
+    setImporting(true);
+    setImportMsg("");
+    try {
+      const text = await file.text();
+      const res = await importMapData(activeMap._id, text);
+      const parts = [
+        res.spots > 0 ? plural(res.spots, "spot") : "",
+        res.zones > 0 ? plural(res.zones, "zone") : "",
+        res.routes > 0 ? plural(res.routes, "route") : "",
+      ].filter(Boolean);
+      setImportMsg(`Imported ${parts.join(", ")}.`);
+      await Promise.all([
+        loadSpots(activeMap._id),
+        loadZones(activeMap._id),
+        loadRoutes(activeMap._id),
+      ]);
+    } catch (err) {
+      setImportMsg(err instanceof Error ? err.message : "Import failed.");
+    } finally {
+      setImporting(false);
+    }
+  };
+
   const handleExport = async (format: "geojson" | "csv") => {
     if (!activeMap) return;
     try {
@@ -977,9 +1015,11 @@ export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
             setCreateTitle={setCreateTitle}
             setCreateDesc={setCreateDesc}
             setCreatePublic={setCreatePublic}
-            isPaid={billing.isPaid}
-            publicMapCount={billing.publicMapCount}
-            freePublicLimit={billing.freePublicLimit}
+            isPaid={billing?.isPaid ?? false}
+            publicMapCount={billing?.publicMapCount ?? 0}
+            privateMapCount={billing?.privateMapCount ?? 0}
+            freePublicLimit={billing?.freePublicLimit ?? FREE_PUBLIC_MAP_LIMIT}
+            freePrivateLimit={billing?.freePrivateLimit ?? FREE_PRIVATE_MAP_LIMIT}
             upgradeBusy={upgradeBusy}
             onUpgrade={handleUpgrade}
             manageBusy={manageBusy}
@@ -1184,6 +1224,31 @@ export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
                       >
                         {copied ? "Copied!" : "Copy"}
                       </Button>
+                      {canExport && (
+                        <>
+                          <input
+                            ref={importInput}
+                            type="file"
+                            accept=".geojson,.json,application/geo+json,application/json"
+                            className="hidden"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              // Clearing the value lets the same file be picked again.
+                              e.target.value = "";
+                              if (file) void handleImport(file);
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={importing}
+                            onClick={() => importInput.current?.click()}
+                          >
+                            {importing ? "Importing…" : "Import GeoJSON"}
+                          </Button>
+                        </>
+                      )}
                       {backendLive && canExport && (
                         <>
                           <Button
@@ -1203,6 +1268,9 @@ export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
                             Export CSV
                           </Button>
                         </>
+                      )}
+                      {importMsg && (
+                        <span className="text-muted-foreground">{importMsg}</span>
                       )}
                     </div>
                     <AdminSpotView
@@ -1354,6 +1422,7 @@ export function AdminPanel({ initialMapId }: { initialMapId?: string | null }) {
 
                 {view === "settings" && draft && (
                   <AdminSettingsView
+                    quota={billing}
                     draft={draft}
                     setDraft={setDraft}
                     savingSettings={savingSettings}
@@ -1755,6 +1824,44 @@ export function ZoneAdminRow({
               }
             />
           </AdminField>
+          <AdminField label="Value (choropleth)">
+            <Input
+              type="number"
+              step="any"
+              value={editZone.value ?? ""}
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                const parsed = Number(raw);
+                onEditChange({
+                  ...editZone,
+                  value: raw === "" || !Number.isFinite(parsed) ? null : parsed,
+                });
+              }}
+              placeholder="auto"
+              title="Number the choropleth overlay maps onto the map's color ramp. Blank auto-averages the map's metric from the spots inside."
+            />
+          </AdminField>
+          <AdminField label="Reports (count)">
+            <Input
+              type="number"
+              step="1"
+              min="0"
+              value={editZone.valueCount ?? ""}
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                const parsed = Math.round(Number(raw));
+                onEditChange({
+                  ...editZone,
+                  valueCount:
+                    raw === "" || !Number.isFinite(parsed) || parsed < 0
+                      ? null
+                      : parsed,
+                });
+              }}
+              placeholder="—"
+              title="How many submissions back this value (trust signal)"
+            />
+          </AdminField>
         </div>
         <div className="admin-row-actions">
           <Button type="button" size="sm" onClick={onSaveEdit}>
@@ -1781,6 +1888,15 @@ export function ZoneAdminRow({
           <span className={`admin-spot-chip ${zone.moderation ?? "legacy"}`}>
             {zone.moderation ?? "visible"}
           </span>
+          {Number.isFinite(zone.value) && (
+            <span
+              className="admin-spot-chip value"
+              title="Choropleth value · reports backing it"
+            >
+              {formatCompact(zone.value as number)}
+              {Number.isFinite(zone.valueCount) ? ` · ${zone.valueCount}` : ""}
+            </span>
+          )}
           {zone.hidden && <span className="admin-spot-chip hidden">hidden</span>}
         </div>
         <div className="admin-spot-sub">
@@ -1788,6 +1904,8 @@ export function ZoneAdminRow({
             ? `${zone.points?.length ?? 0} vertices`
             : `circle r=${Math.round(zone.radius ?? 0)}m`}
           {zone.createdAt && ` · ${new Date(zone.createdAt).toLocaleDateString()}`}
+          {zone.valueUpdatedAt &&
+            ` · value as of ${new Date(zone.valueUpdatedAt).toLocaleDateString()}`}
         </div>
       </div>
       <div className="admin-row-actions">

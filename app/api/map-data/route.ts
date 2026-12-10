@@ -3,13 +3,40 @@ import { withDb, json, error, publicContentFilter } from "@/lib/api";
 import { getMap } from "@/lib/admin";
 import type { Spot, Review, ReviewComment, SpotPhoto, Zone, Route, ReviewVote } from "@/lib/types";
 
-// GET /api/map-data?mapId=<id>
+const DEFAULT_SPOT_LIMIT = 2000;
+const MAX_SPOT_LIMIT = 5000;
+
+type Bbox = [number, number, number, number]; // south, west, north, east
+
+// "s,w,n,e" — the visible map bounds. Anything malformed means no window.
+function parseBbox(raw: string | null): Bbox | null {
+  if (!raw) return null;
+  const parts = raw.split(",").map((n) => Number(n));
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return null;
+  const [south, west, north, east] = parts;
+  if (south > north || west > east) return null;
+  return [south, west, north, east];
+}
+
+// GET /api/map-data?mapId=<id>[&bbox=s,w,n,e][&limit=<n>][&spotsOnly=1]
 // One request that loads everything the map view needs at once: the public
 // spots for the map plus their reviews, comments, photos, zones and routes.
+// `bbox` keeps only the spots inside the visible bounds and `limit` caps them
+// (the response says how many the map has in total, and whether it was cut),
+// so a map with tens of thousands of spots still loads fast. `spotsOnly=1`
+// returns just that spot list, which is what panning a big map refetches.
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const mapId = searchParams.get("mapId");
   if (!mapId) return error("Missing mapId");
+
+  const bbox = parseBbox(searchParams.get("bbox"));
+  const rawLimit = Number(searchParams.get("limit"));
+  const limit =
+    Number.isFinite(rawLimit) && rawLimit > 0
+      ? Math.min(Math.floor(rawLimit), MAX_SPOT_LIMIT)
+      : DEFAULT_SPOT_LIMIT;
+  const spotsOnly = searchParams.get("spotsOnly") === "1";
 
   return withDb(async (db) => {
     // Resolve the map's maxPhotosPerSpot setting for the photo slice limit.
@@ -18,11 +45,38 @@ export async function GET(req: Request) {
 
     // Public map only shows spots that have been approved (or predate moderation)
     // and are not hidden. Pending and rejected spots are hidden from public views.
-    const spots = await db
-      .collection<Spot>(COLLECTIONS.spots)
-      .find(publicContentFilter<Spot>(mapId))
-      .sort({ createdAt: -1 })
-      .toArray();
+    const spotFilter = {
+      ...publicContentFilter<Spot>(mapId),
+      ...(bbox
+        ? {
+            lat: { $gte: bbox[0], $lte: bbox[2] },
+            lng: { $gte: bbox[1], $lte: bbox[3] },
+          }
+        : {}),
+    };
+    const spotsCollection = db.collection<Spot>(COLLECTIONS.spots);
+    const [spots, spotsTotal] = await Promise.all([
+      spotsCollection
+        .find(spotFilter)
+        .sort({ createdAt: -1 })
+        .limit(limit)
+        .toArray(),
+      spotsCollection.countDocuments(spotFilter),
+    ]);
+    const truncated = spots.length < spotsTotal;
+
+    if (spotsOnly) {
+      return json(
+        { spots, total: spotsTotal, truncated },
+        {
+          headers: {
+            // A moving viewport asks again for every pan, so this one stays
+            // short-lived (the browser cache is not shared across requests).
+            "Cache-Control": "public, max-age=30, s-maxage=30, stale-while-revalidate=120",
+          },
+        }
+      );
+    }
 
     // Public zones (same approval rule as spots).
     const zones = await db
@@ -96,7 +150,16 @@ export async function GET(req: Request) {
       : [];
 
     return json(
-      { spots, reviews: reviewsWithVotes, comments, photos, zones, routes },
+      {
+        spots,
+        reviews: reviewsWithVotes,
+        comments,
+        photos,
+        zones,
+        routes,
+        spotsTotal,
+        spotsTruncated: truncated,
+      },
       {
         headers: {
           // Public GET — max-age lets repeat visits within a minute be served

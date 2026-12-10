@@ -179,9 +179,12 @@ export default function ProfilePanel() {
               value={activeSection}
               onValueChange={(v) => setActiveSection(v as typeof activeSection)}
             >
-              <TabsList variant="line" className="mb-3.5 w-full justify-start overflow-x-auto">
+              <TabsList
+                variant="line"
+                className="mb-3.5 w-full justify-start overflow-x-auto border-b border-border pb-0"
+              >
                 {sections.map((s) => (
-                  <TabsTrigger key={s.key} value={s.key} className="px-3 text-[13px]">
+                  <TabsTrigger key={s.key} value={s.key} className="flex-none px-3 text-[13px]">
                     {s.label}
                   </TabsTrigger>
                 ))}

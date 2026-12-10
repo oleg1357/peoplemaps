@@ -1,10 +1,20 @@
 import { COLLECTIONS } from "@/lib/mongodb";
-import { withDb, json, error, isValidLatLng, publicContentFilter, rateLimitByIp } from "@/lib/api";
+import {
+  withDb,
+  json,
+  error,
+  isValidLatLng,
+  publicContentFilter,
+  rateLimitByIp,
+  toObjectId,
+  byIdFilter,
+} from "@/lib/api";
 import { getAdminContext, getMap, canContribute, canModerateMap, canDraw } from "@/lib/admin";
 import { isBannedOnMap } from "@/lib/api";
 import { logActivity } from "@/lib/activity";
 import { applyAutoModeration } from "@/lib/moderation-rules";
 import { hasValidColor } from "@/lib/markers-data";
+import { polygonSelfIntersects, polygonArea, dedupePoints } from "@/lib/geo";
 import type { Filter } from "mongodb";
 import type { Zone } from "@/lib/types";
 
@@ -82,10 +92,8 @@ export async function POST(req: Request) {
     if (body.points.length > MAX_VERTICES) {
       return error(`Too many points (max ${MAX_VERTICES}).`);
     }
-    for (const p of body.points) {
-      if (!isValidLatLng(p)) return error("Invalid point coordinate.");
-    }
-    points = body.points as [number, number][];
+    points = polygonPoints(body.points) ?? undefined;
+    if (!points) return error("Invalid zone outline.");
   } else if (shape === "circle") {
     if (!isValidLatLng(body.center)) return error("Circle zone requires a valid center.");
     radius = typeof body.radius === "number" ? body.radius : Number(body.radius);
@@ -133,6 +141,7 @@ export async function POST(req: Request) {
     valueUpdatedAt,
     createdBy: userId,
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
     moderation,
     hidden: false,
   };
@@ -156,5 +165,185 @@ export async function POST(req: Request) {
       .sort({ createdAt: -1 })
       .toArray();
     return json({ zone: { ...zone, _id: result.insertedId }, zones }, { status: 201 });
+  });
+}
+
+
+// Validate a polygon outline: enough points, real coordinates, no crossing and
+// a sane area (shared with the client's draw form).
+function polygonPoints(raw: unknown): [number, number][] | null {
+  if (!Array.isArray(raw) || raw.length < 3 || raw.length > MAX_VERTICES) return null;
+  for (const p of raw) {
+    if (!isValidLatLng(p)) return null;
+  }
+  const points = dedupePoints(raw as [number, number][]);
+  if (points.length < 3) return null;
+  if (polygonSelfIntersects(points)) return null;
+  const area = polygonArea(points);
+  if (area < 100 || area > 1e10) return null;
+  return points;
+}
+
+function validRadius(raw: unknown): number | null {
+  const radius = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(radius) || radius <= 0 || radius > 1_000_000) return null;
+  return radius;
+}
+
+// PATCH /api/zones -> edit a zone the viewer drew (or moderate it as a map
+// moderator): its name/description/colour, its choropleth value, or its geometry.
+export async function PATCH(req: Request) {
+  const lim = await rateLimitByIp(req, 20, 60_000, "zones-edit");
+  if (!lim.ok) return error("Too many edits. Try again shortly.", 429);
+  const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+  if (!body) return error("Invalid request body");
+  const zoneId = typeof body.zoneId === "string" ? body.zoneId : "";
+  if (!zoneId) return error("Missing zoneId");
+
+  const ctx = await getAdminContext(req);
+  if (!ctx.userId) return error("You must be signed in to edit a zone.", 401);
+  const userId = ctx.userId;
+
+  return withDb(async (db) => {
+    const col = db.collection<Zone>(COLLECTIONS.zones);
+    const oid = toObjectId(zoneId);
+    const existing = await col.findOne(
+      oid ? byIdFilter<Zone>(oid) : ({ _id: zoneId } as unknown as Filter<Zone>)
+    );
+    if (!existing) return error("Zone not found", 404);
+
+    const moderator = await canModerateMap(ctx, existing.mapId).then((r) => r.ok);
+    const creator = !!existing.createdBy && existing.createdBy === userId;
+    if (!moderator && !creator) {
+      return error("Only the person who drew this zone can edit it.", 403);
+    }
+    if (await isBannedOnMap(db, existing.mapId, userId)) {
+      return error("You are banned from contributing to this map.", 403);
+    }
+
+    const set: Record<string, unknown> = {};
+    if (body.name !== undefined) {
+      const name = String(body.name).trim();
+      if (!name || name.length > MAX_NAME) {
+        return error(`Zone name must be 1-${MAX_NAME} characters.`);
+      }
+      set.name = name;
+    }
+    if (body.description !== undefined) {
+      set.description =
+        body.description === null ? null : String(body.description).slice(0, MAX_DESC);
+    }
+    if (body.color !== undefined) {
+      set.color =
+        typeof body.color === "string" && hasValidColor(body.color) ? body.color : null;
+    }
+    if (body.value !== undefined) {
+      if (body.value === null) {
+        set.value = null;
+        set.valueUpdatedAt = null;
+      } else {
+        const parsed = typeof body.value === "number" ? body.value : Number(body.value);
+        if (!Number.isFinite(parsed)) return error("Value must be a number.");
+        set.value = parsed;
+        set.valueUpdatedAt = new Date().toISOString();
+      }
+    }
+    if (body.valueCount !== undefined) {
+      if (body.valueCount === null) {
+        set.valueCount = null;
+      } else {
+        const parsed =
+          typeof body.valueCount === "number" ? body.valueCount : Number(body.valueCount);
+        if (!Number.isInteger(parsed) || parsed < 0) {
+          return error("Count must be a whole number of 0 or more.");
+        }
+        set.valueCount = Math.min(parsed, 1_000_000);
+      }
+    }
+
+    // Geometry: a zone keeps its shape type, but its outline or circle can be
+    // redrawn. Circles only take a new centre/radius, polygons a new outline.
+    if (existing.shape === "circle") {
+      if (body.center !== undefined || body.radius !== undefined) {
+        const center = body.center !== undefined ? body.center : existing.center;
+        if (!isValidLatLng(center)) return error("Circle zone requires a valid center.");
+        const radius = validRadius(
+          body.radius !== undefined ? body.radius : existing.radius
+        );
+        if (radius === null) return error("Circle zone requires a valid positive radius.");
+        set.center = center;
+        set.radius = radius;
+        set.points = null;
+      }
+    } else if (body.points !== undefined) {
+      const points = polygonPoints(body.points);
+      if (!points) return error("Invalid zone outline.");
+      set.points = points;
+      set.center = null;
+      set.radius = null;
+    }
+
+    if (Object.keys(set).length === 0) return error("Nothing to update");
+    set.updatedAt = new Date().toISOString();
+
+    await col.updateOne(
+      oid ? byIdFilter<Zone>(oid) : ({ _id: zoneId } as unknown as Filter<Zone>),
+      { $set: set }
+    );
+    await logActivity({
+      mapId: existing.mapId,
+      actorId: userId,
+      action: "zone.edit",
+      targetType: "zone",
+      targetId: zoneId,
+      targetName: (set.name as string) ?? existing.name,
+      detail: JSON.stringify({ geometry: body.points !== undefined || body.radius !== undefined }),
+    });
+    const zones = await col
+      .find(publicZonesQuery(existing.mapId))
+      .sort({ createdAt: -1 })
+      .toArray();
+    return json({ zone: { ...existing, ...set }, zones });
+  });
+}
+
+// DELETE /api/zones?zoneId=<zoneId> -> the zone's creator or a moderator
+export async function DELETE(req: Request) {
+  const lim = await rateLimitByIp(req, 20, 60_000, "zones-delete");
+  if (!lim.ok) return error("Too many removals. Try again shortly.", 429);
+  const { searchParams } = new URL(req.url);
+  const zoneId = searchParams.get("zoneId");
+  if (!zoneId) return error("Missing zoneId");
+
+  const ctx = await getAdminContext(req);
+  if (!ctx.userId) return error("You must be signed in to remove a zone.", 401);
+  const userId = ctx.userId;
+
+  return withDb(async (db) => {
+    const col = db.collection<Zone>(COLLECTIONS.zones);
+    const oid = toObjectId(zoneId);
+    const existing = await col.findOne(
+      oid ? byIdFilter<Zone>(oid) : ({ _id: zoneId } as unknown as Filter<Zone>)
+    );
+    if (!existing) return error("Zone not found", 404);
+
+    const moderator = await canModerateMap(ctx, existing.mapId).then((r) => r.ok);
+    const creator = !!existing.createdBy && existing.createdBy === userId;
+    if (!moderator && !creator) {
+      return error("Only the person who drew this zone can remove it.", 403);
+    }
+
+    await col.deleteOne(
+      oid ? byIdFilter<Zone>(oid) : ({ _id: zoneId } as unknown as Filter<Zone>)
+    );
+    await logActivity({
+      mapId: existing.mapId,
+      actorId: userId,
+      action: "zone.destroy",
+      targetType: "zone",
+      targetId: zoneId,
+      targetName: existing.name,
+    });
+    return json({ ok: true, zones: await col.find(publicZonesQuery(existing.mapId)).sort({ createdAt: -1 }).toArray() });
   });
 }

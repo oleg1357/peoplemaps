@@ -2,8 +2,7 @@ import { getDb, COLLECTIONS } from "@/lib/mongodb";
 import { serverClient } from "@/sanity/lib/client";
 import type { SubscriptionStatus, UserProfile } from "@/lib/types";
 
-// Free public maps a user may own (private maps are a Pro feature).
-export const FREE_PUBLIC_MAP_LIMIT = 3;
+// The free plan's map limits (2 public, 1 private) live in lib/plan.ts.
 
 // Paddle statuses that count as paid.
 export const ACTIVE_SUBSCRIPTION_STATUSES: SubscriptionStatus[] = [
@@ -64,13 +63,17 @@ export async function upsertUserProfile(
   return merged;
 }
 
-// Number of PUBLIC maps owned by the user (free-tier quota counts public only).
-export async function countOwnedPublicMaps(ownerId: string): Promise<number> {
+// Number of maps the user owns with a given visibility. The free plan caps
+// public and private maps separately (2 and 1), so the checks count each kind.
+export async function countOwnedMaps(
+  ownerId: string,
+  isPublic: "public" | "private"
+): Promise<number> {
   if (!serverClient) return 0;
   try {
     const result = await serverClient.fetch<number>(
-      `count(*[_type == "map" && ownerId == $ownerId && isPublic == "public"])`,
-      { ownerId }
+      `count(*[_type == "map" && ownerId == $ownerId && isPublic == $visibility])`,
+      { ownerId, visibility: isPublic }
     );
     return result ?? 0;
   } catch {

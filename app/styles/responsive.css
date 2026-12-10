@@ -10,12 +10,15 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 0;
+  background: var(--border-strong);
+  border-radius: var(--radius-pill);
+  border: 2px solid transparent;
+  background-clip: padding-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--muted);
+  background-clip: padding-box;
 }
 
 /* ---------- Responsive ---------- */
@@ -24,16 +27,19 @@
   #nav .nav-links {
     display: none;
     position: fixed;
-    top: var(--header-h);
-    left: 0;
-    right: 0;
+    top: calc(var(--header-h) + 8px);
+    left: 12px;
+    right: 12px;
     flex-direction: column;
     align-items: stretch;
     gap: 2px;
     padding: 10px;
     background: var(--glass-solid);
-    border-top: 1px solid var(--border);
-    box-shadow: var(--shadow-md);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
     z-index: 1;
   }
 
@@ -73,28 +79,6 @@
   .auth-layout {
     height: calc(100vh - var(--header-h));
     padding-top: 16px;
-  }
-
-  #home {
-    flex-direction: column;
-    height: auto;
-    min-height: 100%;
-    padding: 24px 0 80px;
-    gap: 40px;
-  }
-
-  #home .sign-box,
-  #home .home-content {
-    width: 100%;
-  }
-
-  #list {
-    width: 92%;
-    padding: 1.2em 1.2em;
-  }
-
-  #about-text {
-    width: 90%;
   }
 
   .profile-box {
@@ -156,9 +140,14 @@
     text-align: center;
   }
 
-  #add-fab {
-    bottom: 16px;
+  .map-rail {
     right: 12px;
+    bottom: 44px;
+    max-width: calc(100vw - 24px);
+  }
+
+  .rail-btn {
+    padding: 10px 14px;
   }
 
   #list-fab {
@@ -226,3 +215,173 @@
   }
 }
 
+
+
+/* ---------- Phones: map chrome ---------- */
+/* The floating map controls are laid out for a wide window; on a phone they
+   stack, so each surface gets a fixed slot and the filters scroll sideways
+   instead of wrapping into a tall block over the map. */
+@media only screen and (max-width: 640px) {
+  /* Pinch-to-zoom is the natural gesture here, and the pill would sit under
+     the map switcher bar. */
+  .leaflet-top.leaflet-right {
+    display: none;
+  }
+
+  #map-buttons {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    transform: none;
+    justify-content: space-between;
+    top: calc(var(--header-h) + 12px);
+  }
+
+  #map-buttons .map-select {
+    flex: 1;
+    max-width: none;
+  }
+
+  #map-controls {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    top: calc(var(--header-h) + 64px);
+  }
+
+  #map-note,
+  #map-note-error {
+    top: calc(var(--header-h) + 172px);
+    max-width: calc(100vw - 24px);
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+
+  .map-filter-bar {
+    top: calc(var(--header-h) + 250px);
+    left: 8px;
+    right: 8px;
+    max-width: none;
+  }
+
+  .map-filter-chips,
+  .map-rating-filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 100%;
+    scrollbar-width: none;
+    /* Fades the cut-off edge so the row reads as scrollable. */
+    mask-image: linear-gradient(to right, #000 88%, transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 88%, transparent);
+  }
+
+  .map-filter-chips::-webkit-scrollbar,
+  .map-rating-filter::-webkit-scrollbar {
+    display: none;
+  }
+
+  .layer-panel {
+    top: calc(var(--header-h) + 108px);
+    right: 8px;
+  }
+
+  /* The rail keeps its icons and drops the labels, so it stays a slim strip
+     next to the legend and clears the attribution pill below it. */
+  .map-rail {
+    right: 8px;
+    bottom: 60px;
+    width: auto;
+    align-items: flex-end;
+  }
+
+  .leaflet-control-attribution {
+    right: 8px;
+    bottom: 8px;
+    font-size: 9px;
+    padding: 2px 8px;
+  }
+
+  .map-rail-group {
+    padding: 3px;
+  }
+
+  .rail-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .rail-btn-label {
+    display: none;
+  }
+
+  .rail-btn-primary {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .choropleth-legend-wrap {
+    left: 8px;
+    bottom: 56px;
+  }
+
+  .choropleth-legend {
+    min-width: 158px;
+    padding: 9px 11px;
+  }
+
+  .choropleth-legend-labels {
+    font-size: 10px;
+  }
+
+  /* A form takes over the screen on a phone: its own controls are hidden and the
+     card becomes a near-full-screen sheet with its own Cancel button. */
+  .map-container.form-open #map-controls,
+  .map-container.form-open #map-buttons,
+  .map-container.form-open .map-filter-bar,
+  .map-container.form-open .choropleth-legend-wrap,
+  .map-container.form-open #map-note {
+    display: none;
+  }
+
+  .map-container.form-open .map-rail {
+    display: none;
+  }
+
+  /* Until the spot/shape has its first point, keep the map tappable and show the
+     small hint card instead of the form. */
+  .map-container.form-open:not(.form-card-open) .map-form-card {
+    display: none;
+  }
+
+  .map-container.form-open:not(.form-card-open) .map-hint-card {
+    display: flex;
+  }
+
+  .map-form-card {
+    top: calc(var(--header-h) + 12px);
+    left: 8px;
+    right: 8px;
+    bottom: 12px;
+    width: auto;
+    max-height: none;
+  }
+
+  /* The shape details panel becomes a bottom sheet on a phone. */
+  #shape-details {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 74vh;
+  }
+
+  .measure-card-wrap {
+    width: calc(100vw - 16px);
+    bottom: 84px;
+  }
+}

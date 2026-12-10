@@ -246,8 +246,8 @@ a.profile-row-name.link:hover {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .04em;
-  padding: 2px 8px;
-  border-radius: 0;
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
 }
 
 .status-chip.open { background: var(--success-bg); color: var(--success); }

@@ -31,14 +31,14 @@ export function HomePage({ liveMaps = [] }: { liveMaps?: HomeMapCardData[] }) {
 
   return (
     <div className="page">
-      <section className="mx-auto flex max-w-[760px] flex-col items-center px-6 pt-[72px] pb-14 text-center">
-        <div className="animate-[home-logo-float_4s_ease-in-out_infinite] pb-6">
+      <section className="mx-auto flex max-w-[760px] flex-col items-center px-6 pt-[88px] pb-14 text-center">
+        <div className="animate-[home-logo-float_4s_ease-in-out_infinite] pb-7">
           <PeopleMapsLogo size={150} />
         </div>
-        <h1 className="mt-0 mb-5 text-[2.6em] font-extrabold leading-[1.15] text-ink">
+        <h1 className="mt-0 mb-5 text-[clamp(2.1em,5vw,3em)] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink">
           Maps made by people, for people.
         </h1>
-        <p className="mt-0 mb-8 max-w-[600px] text-[1.15em] leading-relaxed text-muted-foreground">
+        <p className="mt-0 mb-8 max-w-[560px] text-[1.12em] leading-relaxed text-muted-foreground">
           PeopleMaps is a collaborative map of the places that matter in your
           city — hidden bakeries, community fridges, quiet spots to sit. Anyone
           can add a spot, rate it, and keep it up to date.
@@ -68,22 +68,22 @@ export function HomePage({ liveMaps = [] }: { liveMaps?: HomeMapCardData[] }) {
       </section>
 
       <section className="mx-auto max-w-[1080px] px-6 pt-6 pb-16">
-        <h2 className="mt-0 mb-2 text-center text-[1.9em] font-bold">
+        <h2 className="mt-0 mb-2 text-center text-[clamp(1.5em,3vw,2em)] font-bold tracking-[-0.02em]">
           Maps filled by people
         </h2>
-        <p className="mt-0 mb-8 text-center text-[1.05em] text-muted-foreground">
+        <p className="mt-0 mb-6 text-center text-[1.05em] text-muted-foreground">
           A few maps created and kept fresh by the community.
         </p>
-        <div className="mb-[18px] flex flex-wrap gap-2 px-6">
+        <div className="mb-[18px] flex flex-wrap justify-center gap-2 px-6">
           {HOME_CATEGORIES.map((c) => (
             <button
               key={c.value}
               type="button"
               className={cn(
-                "rounded-full border px-3.5 py-1.5 text-[13px] transition-all",
+                "cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-all",
                 category === c.value
-                  ? "border-green bg-green text-white"
-                  : "border-border bg-surface-2 text-muted-foreground hover:border-green hover:text-ink"
+                  ? "border-green bg-green text-white shadow-(--shadow-sm)"
+                  : "border-border bg-surface text-muted-foreground hover:border-green hover:text-ink"
               )}
               onClick={() => setCategory(c.value)}
             >
@@ -97,26 +97,42 @@ export function HomePage({ liveMaps = [] }: { liveMaps?: HomeMapCardData[] }) {
           ))}
         </div>
         {filtered.length === 0 && (
-          <p className="mt-0 mb-0 text-center text-[1.05em] text-muted-foreground">
-            No maps in this category yet.
-          </p>
+          <div className="home-empty">
+            <span className="home-empty-icon">
+              <IconMapMarker size={26} />
+            </span>
+            <strong>
+              {category === ""
+                ? "No public maps yet"
+                : "Nothing in this category yet"}
+            </strong>
+            <p>
+              Maps appear here once their owner publishes them — or open the map
+              and start one for the places you know.
+            </p>
+            <Link
+              href="/map"
+              prefetch={false}
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                "rounded-full px-4"
+              )}
+            >
+              Open the map
+            </Link>
+          </div>
         )}
       </section>
 
       <section className="mx-auto max-w-[1080px] px-6 pt-4 pb-[72px]">
-        <div className="rounded-[var(--radius-lg)] bg-[linear-gradient(135deg,var(--green-dark),var(--green-light))] px-8 py-12 text-center text-white shadow-(--shadow-lg)">
-          <h2 className="mt-0 mb-3 text-[1.8em] font-bold">
-            Have a spot worth sharing?
-          </h2>
-          <p className="mx-auto mt-0 mb-6 max-w-[520px] text-[1.05em] opacity-95">
+        <div className="home-cta-inner">
+          <h2>Have a spot worth sharing?</h2>
+          <p>
             Add your favourite places, rate the ones you know, and help keep the
             map useful for everyone around you.
           </p>
-          <Link
-            href="/map"
-            prefetch={false}
-            className="inline-flex items-center justify-center rounded-lg bg-white px-[26px] py-[13px] text-base font-semibold text-green-dark transition-[filter] hover:brightness-95"
-          >
+          <Link href="/map?add=1" prefetch={false} className="home-cta-btn">
+            <IconMapMarker size={17} />
             Add a spot to the map
           </Link>
         </div>

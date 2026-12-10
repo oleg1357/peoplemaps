@@ -1,11 +1,7 @@
 import { json } from "@/lib/api";
 import { getAdminContext } from "@/lib/admin";
-import {
-  countOwnedPublicMaps,
-  FREE_PUBLIC_MAP_LIMIT,
-  getUserProfile,
-  isPaidProfile,
-} from "@/lib/billing";
+import { countOwnedMaps, getUserProfile, isPaidProfile } from "@/lib/billing";
+import { FREE_PRIVATE_MAP_LIMIT, FREE_PUBLIC_MAP_LIMIT } from "@/lib/plan";
 import { getPaddle, getProPriceId } from "@/lib/paddle";
 
 // GET /api/billing/status -> the signed-in user's plan + public-map quota.
@@ -17,9 +13,10 @@ export async function GET(req: Request) {
     return json({ error: "You must be signed in to view billing." }, { status: 401 });
   }
 
-  const [profile, publicMapCount, priceId] = await Promise.all([
+  const [profile, publicMapCount, privateMapCount, priceId] = await Promise.all([
     getUserProfile(ctx.userId),
-    countOwnedPublicMaps(ctx.userId),
+    countOwnedMaps(ctx.userId, "public"),
+    countOwnedMaps(ctx.userId, "private"),
     getProPriceId(),
   ]);
 
@@ -28,7 +25,9 @@ export async function GET(req: Request) {
     isPaid: isPaidProfile(profile),
     subscriptionStatus: profile.subscriptionStatus ?? null,
     publicMapCount,
+    privateMapCount,
     freePublicLimit: FREE_PUBLIC_MAP_LIMIT,
+    freePrivateLimit: FREE_PRIVATE_MAP_LIMIT,
     paddleConfigured: Boolean(getPaddle() && priceId),
   });
 }

@@ -11,6 +11,8 @@ interface MeasureCardProps {
   units: Units;
   setUnits: (u: Units) => void;
   canSave: boolean;
+  // Error from the last "save as zone/route" attempt.
+  error?: string;
   onSaveAsZone: () => void;
   onSaveAsRoute: () => void;
   onUndo: () => void;
@@ -31,6 +33,7 @@ export function MeasureCard({
   units,
   setUnits,
   canSave,
+  error = "",
   onSaveAsZone,
   onSaveAsRoute,
   onUndo,
@@ -100,6 +103,7 @@ export function MeasureCard({
           </span>
         )}
       </div>
+      {error && <span className="measure-error">{error}</span>}
     </div>
   );
 }

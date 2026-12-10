@@ -256,6 +256,81 @@ export function IconLayers({ size = 20, color = "currentColor" }: IconProps) {
   );
 }
 
+// Outline of a closed shape, for "add zone" (polygon) actions.
+export function IconPolygon({ size = 20, color = "currentColor" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width={size}
+      height={size}
+      fill="none"
+      stroke={color}
+      strokeWidth="1.6"
+      strokeLinejoin="round"
+    >
+      <path d="M10 2.5 17 7v6.4L10 17.5 3 13.4V7z" />
+    </svg>
+  );
+}
+
+// Open path with two end points, for "add route" (polyline) actions.
+export function IconPolyline({ size = 20, color = "currentColor" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width={size}
+      height={size}
+      fill="none"
+      stroke={color}
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M3.5 15.5 8 9.5l4 2.5 4.5-6" />
+      <circle cx="3.5" cy="15.5" r="1.6" fill={color} stroke="none" />
+      <circle cx="16.5" cy="6" r="1.6" fill={color} stroke="none" />
+    </svg>
+  );
+}
+
+// Circle with a radius line, for "add circle" (radius) zones.
+export function IconCircle({ size = 20, color = "currentColor" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width={size}
+      height={size}
+      fill="none"
+      stroke={color}
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    >
+      <circle cx="10" cy="10" r="7.2" />
+      <path d="M10 10 15.1 4.9" />
+      <circle cx="10" cy="10" r="1.2" fill={color} stroke="none" />
+    </svg>
+  );
+}
+
+// Map pin with a pencil, for "edit shape" actions.
+export function IconPencil({ size = 20, color = "currentColor" }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width={size}
+      height={size}
+      fill="none"
+      stroke={color}
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M13.2 3.3a2 2 0 0 1 2.8 2.8L6.6 15.5l-3.8 1 1-3.8z" />
+      <path d="M12 4.5l3.5 3.5" />
+    </svg>
+  );
+}
+
 export function IconGoogle({ size = 16 }: { size?: number | string }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size}>

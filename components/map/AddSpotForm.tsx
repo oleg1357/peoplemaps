@@ -35,6 +35,8 @@ interface AddSpotFormProps {
   activeMap: MapLike | null;
   onSubmit: (e: React.FormEvent) => void;
   onTagSuggestion?: (tag: string) => void;
+  // Closes the add-spot flow (the rail's Cancel; on a phone the form covers it).
+  onCancel?: () => void;
 }
 
 function req(reqFields: string[] | undefined, field: string): boolean {
@@ -62,6 +64,7 @@ export function AddSpotForm({
   activeMap,
   onSubmit,
   onTagSuggestion,
+  onCancel,
 }: AddSpotFormProps) {
   const suggestionList = suggestedTags
     .split(",")
@@ -197,6 +200,16 @@ export function AddSpotForm({
         <Button type="submit" disabled={!newName.trim()}>
           Save spot
         </Button>
+        {onCancel && (
+          <Button
+            type="button"
+            variant="outline"
+            className="ml-auto"
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+        )}
       </div>
     </form>
   );

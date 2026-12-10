@@ -7,15 +7,16 @@ import { useAuth } from "@/lib/AuthContext";
 import { PeopleMapsLogo } from "./Logo";
 import { IconMapMarker } from "./icons";
 import { ThemeToggle } from "./ThemeToggle";
+import { NotificationsBell } from "./NotificationsBell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const MOBILE_MENU_QUERY = "(max-width: 1000px)";
 
 const linkCls =
-  "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3.5 py-2 text-[15px] font-medium text-ink transition-colors hover:bg-green/[0.14] hover:text-ink max-[1000px]:px-4 max-[1000px]:py-3 max-[1000px]:text-base";
+  "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[15px] font-medium text-ink/80 transition-colors hover:bg-green/12 hover:text-ink max-[1000px]:px-4 max-[1000px]:py-3 max-[1000px]:text-base";
 
-const linkActive = "bg-green/[0.12] font-semibold text-green-dark";
+const linkActive = "bg-green/14 font-semibold text-green-text";
 
 export function Nav() {
   const { user, logout } = useAuth();
@@ -96,7 +97,6 @@ export function Nav() {
             <h3 id="logo-text">PeopleMaps</h3>
           </Link>
         </div>
-
         <nav
           id="nav-menu"
           ref={menuRef}
@@ -111,7 +111,7 @@ export function Nav() {
             className={cn(
               buttonVariants({
                 className:
-                  "h-auto bg-gradient-to-r from-green to-green-light px-3.5 py-2 text-white shadow-sm hover:from-green-light hover:to-green hover:brightness-105 max-[1000px]:h-auto max-[1000px]:justify-start max-[1000px]:px-4 max-[1000px]:py-3 max-[1000px]:text-base",
+                  "h-auto rounded-full bg-linear-to-r from-green to-green-light px-4 py-2 text-white shadow-(--shadow-sm) transition-[filter,box-shadow] hover:brightness-105 hover:shadow-(--shadow-md) max-[1000px]:h-auto max-[1000px]:justify-start max-[1000px]:px-4 max-[1000px]:py-3 max-[1000px]:text-base",
               })
             )}
             aria-current={current("/map")}
@@ -120,8 +120,16 @@ export function Nav() {
           >
             Maps
           </Link>
-          <Link href="/map?add=1" className={cn(linkCls, "text-green-dark")} onClick={close} prefetch={false}>
-            <IconMapMarker size={15} /> + Add spot
+          <Link
+            href="/map?add=1"
+            className={cn(
+              linkCls,
+              "border border-border bg-surface text-green-text hover:border-green hover:bg-green/10 max-[1000px]:border-0 max-[1000px]:bg-transparent"
+            )}
+            onClick={close}
+            prefetch={false}
+          >
+            <IconMapMarker size={15} /> Add spot
           </Link>
           <Link href="/about" className={linkClass("/about")} aria-current={current("/about")} onClick={close} prefetch={false}>
             About
@@ -135,7 +143,7 @@ export function Nav() {
                 type="button"
                 variant="ghost"
                 id="log-out"
-                className="h-auto cursor-pointer px-3.5 py-2 text-[15px] font-medium text-ink hover:bg-red-500/10 hover:text-danger max-[1000px]:h-auto max-[1000px]:justify-start max-[1000px]:px-4 max-[1000px]:py-3 max-[1000px]:text-base"
+                className="h-auto cursor-pointer rounded-full px-3.5 py-2 text-[15px] font-medium text-ink/80 hover:bg-red-500/10 hover:text-danger max-[1000px]:h-auto max-[1000px]:justify-start max-[1000px]:px-4 max-[1000px]:py-3 max-[1000px]:text-base"
                 onClick={() => {
                   close();
                   logout();
@@ -154,6 +162,7 @@ export function Nav() {
               </Link>
             </>
           )}
+          {user && <NotificationsBell />}
           <ThemeToggle />
         </nav>
 
