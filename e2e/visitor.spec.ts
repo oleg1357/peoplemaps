@@ -75,7 +75,7 @@ test("a visitor reads a spot without being able to confirm it", async ({
     panel.getByRole("heading", { level: 2, name: "Rema 1000 Nørrebrogade" })
   ).toBeVisible();
   // The details, the reviews and the status history are all public.
-  await expect(panel.getByText("🕒 Daily 08–22")).toBeVisible();
+  await expect(panel.getByText("Daily 08–22")).toBeVisible();
   await expect(panel.getByText("💡 The cheap coffee beans are actually great.")).toBeVisible();
   await expect(panel.getByText("from 2 reviews")).toBeVisible();
   await expect(panel.getByText("Parking is a pain but prices are unbeatable.")).toBeVisible();

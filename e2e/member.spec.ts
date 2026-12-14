@@ -145,3 +145,43 @@ test("a contributor picks a preset, then rewrites their spot in the same builder
     panel.getByRole("heading", { level: 2, name: `${name} rewritten` })
   ).toBeVisible();
 });
+
+test("a contributor saves a photo to a spot's card", async ({ page }) => {
+  await signIn(page);
+  await openSpot(page);
+
+  const card = page.locator("#details");
+  await expect(
+    card.getByRole("heading", { name: /Photos/ })
+  ).toBeVisible();
+  const before = await card.getByRole("img").count();
+  // A one-pixel PNG is enough: the card downscales it before storing.
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64"
+  );
+  await card.locator('input[type="file"]').setInputFiles({
+    name: "e2e.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await expect(card.getByRole("img")).toHaveCount(before + 1);
+  // The new photo is kept: reopening the spot still shows it.
+  await page.reload();
+  await expect(page.locator("#details").getByRole("img")).toHaveCount(
+    before + 1
+  );
+});
+
+test("the map's tags read as labels, without a # in front", async ({ page }) => {
+  await signIn(page);
+  await openMap(page);
+
+  // The seeded groceries carry the "discount" tag; the filter shows the word.
+  await expect(
+    page.getByRole("button", { name: "discount", exact: true })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "#discount", exact: true })
+  ).toHaveCount(0);
+});

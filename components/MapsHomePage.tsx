@@ -470,6 +470,7 @@ export function MapsHomePage({
   // a lazy fetch doesn't clobber the reviews/comments already on screen.
   const [spotPhotos, setSpotPhotos] = useState<Record<string, SpotPhoto[]>>({});
   const [photosLoading, setPhotosLoading] = useState(false);
+  const [photoError, setPhotoError] = useState("");
   // Reply drafts are keyed `${reviewId}:${parentCommentId}` ("root" = reply to
   // the review itself). replyTarget is the comment currently being replied to.
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
@@ -1302,6 +1303,7 @@ export function MapsHomePage({
     const file = e.target.files?.[0];
     if (!file || !selected?._id) return;
     const spotId = selected._id;
+    setPhotoError("");
     try {
       // Downscale before storing: a phone photo is 4-8 MB as a data URL, but
       // ~150 KB after resizing to 1280 px.
@@ -1318,7 +1320,7 @@ export function MapsHomePage({
         }));
       }
     } catch (err) {
-      setEditSpotError((err as Error).message || "Could not add that photo.");
+      setPhotoError((err as Error).message || "Could not add that photo.");
     } finally {
       e.target.value = "";
     }
@@ -2343,7 +2345,7 @@ export function MapsHomePage({
                   className={`map-filter-chip ${tagFilter === tag ? "active" : ""}`}
                   onClick={() => setTagFilter(tagFilter === tag ? null : tag)}
                 >
-                  #{tag}
+                  {tag}
                 </button>
               ))}
               {tagFilter && (
@@ -2389,6 +2391,8 @@ export function MapsHomePage({
           allowReviews={activeMap?.allowReviews ?? true}
           allowComments={activeMap?.allowComments ?? true}
           allowPhotos={activeMap?.allowPhotos ?? true}
+          maxPhotos={activeMap?.maxPhotosPerSpot ?? 6}
+          photoError={photoError}
           requireLoginToReview={activeMap?.requireLoginToReview ?? false}
           editingSpot={editingSpot}
           setEditingSpot={setEditingSpot}

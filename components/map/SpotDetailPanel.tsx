@@ -1,8 +1,15 @@
+
 "use client";
 
-import type { Spot, SpotStatus, Review, ReviewComment, SpotPhoto, SpotPhotoMeta } from "@/lib/types";
-import { backendLive } from "@/lib/api-client";
-import { reportSpot } from "@/lib/api-client";
+import type {
+  Spot,
+  SpotStatus,
+  Review,
+  ReviewComment,
+  SpotPhoto,
+  SpotPhotoMeta,
+} from "@/lib/types";
+import { backendLive, reportSpot } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,7 +21,9 @@ import { SpotBuilder } from "./SpotBuilder";
 import type { SpotDraft } from "@/lib/spot-presets";
 
 export interface SpotDetailBundle {
-  reviews: Array<Review & { author: string; comments: Array<ReviewComment & { author: string }> }>;
+  reviews: Array<
+    Review & { author: string; comments: Array<ReviewComment & { author: string }> }
+  >;
   photos: SpotPhotoMeta[];
   avgScore: number | null;
 }
@@ -40,6 +49,10 @@ interface SpotDetailPanelProps {
   allowReviews?: boolean;
   allowComments?: boolean;
   allowPhotos?: boolean;
+  // How many photos one spot keeps (the map's setting, six by default).
+  maxPhotos?: number;
+  // A failed upload, shown under the photo strip.
+  photoError?: string;
   editingSpot: boolean;
   setEditingSpot: (v: boolean) => void;
   startEditSpot: (spot: Spot) => void;
@@ -61,7 +74,9 @@ interface SpotDetailPanelProps {
   commentDrafts: Record<string, string>;
   setCommentDrafts: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   replyTarget: { reviewId: string; commentId: string | null } | null;
-  setReplyTarget: (v: { reviewId: string; commentId: string | null } | null) => void;
+  setReplyTarget: (
+    v: { reviewId: string; commentId: string | null } | null
+  ) => void;
   handleComment: (reviewId: string, parentId: string | null) => void;
   handleDeleteComment: (commentId: string) => void;
   spotPhotos: Record<string, SpotPhoto[]>;
@@ -77,6 +92,17 @@ interface SpotDetailPanelProps {
   onClose: () => void;
 }
 
+const STATUS_LABEL: Record<SpotStatus, string> = {
+  open: "Open",
+  closed: "Closed",
+  unknown: "Unknown",
+};
+
+const PRICE_NOTE = ["Cheap", "Moderate", "Upscale", "Premium"];
+
+// The spot's card: who it is and where, its status, its facts, the photos
+// people added and its reviews. The author's edit opens the same builder the
+// map's add flow uses.
 export function SpotDetailPanel({
   selected,
   bundle,
@@ -91,6 +117,8 @@ export function SpotDetailPanel({
   allowReviews,
   allowComments,
   allowPhotos,
+  maxPhotos = 6,
+  photoError,
   editingSpot,
   setEditingSpot,
   startEditSpot,
@@ -129,6 +157,7 @@ export function SpotDetailPanel({
   // Keyboard users can reach the whole panel: focus moves in on open, Tab stays
   // inside, Escape closes it, and focus returns to the spot's marker.
   const panelRef = useRef<HTMLDivElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
   useDialogA11y(panelRef, true, onClose);
 
   const handleReport = async () => {
@@ -140,131 +169,186 @@ export function SpotDetailPanel({
     setTimeout(() => setReportDone(false), 3000);
   };
 
+  // In demo mode the map data already carries the photo bytes; the live
+  // backend fetches them when the card opens.
+  const photos: SpotPhoto[] = backendLive
+    ? selected._id
+      ? spotPhotos[selected._id] ?? []
+      : []
+    : (bundle.photos as SpotPhoto[]);
+  const photoCount = backendLive
+    ? bundle.photos.length || photos.length
+    : photos.length;
+  const price = selected.priceLevel ?? null;
+  const mine = Boolean(userId) && selected.createdBy === userId;
+  const canReport = allowReports && userId && selected.createdBy !== userId;
+  const photosFull = Math.max(1, maxPhotos) <= photoCount;
+  const canAddPhoto =
+    allowPhotos !== false && Boolean(userId) && !photosFull && !editingSpot;
+
   return (
     <div
       id="details"
       ref={panelRef}
-      className="absolute right-4 top-4 z-[9999] flex max-h-[calc(100vh-var(--header-h)-32px)] w-[380px] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface text-ink shadow-(--shadow-lg)"
+      className="spot-card absolute right-4 top-4 z-[9999] flex max-h-[calc(100vh-var(--header-h)-32px)] w-[380px] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface text-ink shadow-(--shadow-lg)"
     >
-      <div className="relative border-b border-border bg-surface-2 px-5 py-[18px]">
+      <header className="spot-card-head">
+        <div className="spot-card-title">
+          <span className={cn("spot-dot", status)} aria-hidden="true" />
+          <div className="min-w-0">
+            <h2 className="spot-card-name">{selected.name}</h2>
+            <p className="spot-card-address">
+              {[selected.street, selected.city].filter(Boolean).join(", ") ||
+                "No address"}
+            </p>
+          </div>
+        </div>
         <button
           type="button"
           id="closeDetails"
-          className="absolute top-3 right-3.5 rounded-md border-none bg-ink/5 px-3 py-1 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-ink/10 hover:text-ink"
+          className="spot-card-close"
           onClick={onClose}
         >
           Close
         </button>
-        <div className="flex items-center justify-end py-1.5">
-          <h2 className="mt-0 mb-0 flex items-center gap-2.5 pr-[70px] text-[1.25em] font-bold leading-tight">
-            {selected.name}
-          </h2>
+      </header>
+
+      {(canSetStatus || stale) && (
+        <div className="spot-card-status">
+          {canSetStatus && (
+            <div className="spot-status" role="group" aria-label="Spot status">
+              {(["open", "closed", "unknown"] as SpotStatus[]).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={cn("spot-status-btn", s, status === s && "active")}
+                  aria-pressed={status === s}
+                  onClick={() => onStatus(s)}
+                >
+                  {STATUS_LABEL[s]}
+                </button>
+              ))}
+            </div>
+          )}
+          {stale && (
+            <div className="spot-stale">
+              <span>⚠ Needs verification</span>
+              {userId ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onVerify}
+                >
+                  I checked it — still valid
+                </Button>
+              ) : (
+                <span className="text-muted-foreground">
+                  Sign in to confirm it is still up to date.
+                </span>
+              )}
+            </div>
+          )}
         </div>
-        <p className="mt-1.5 mb-0 text-muted-foreground">
-          {selected.street || "No address"} {selected.city && `, ${selected.city}`}
-        </p>
-        {canSetStatus && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
-          <div className="inline-flex gap-0.5 rounded-full bg-chip p-[3px]">
-            {(["open", "closed", "unknown"] as SpotStatus[]).map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={cn(
-                  "cursor-pointer rounded-full border-none bg-transparent px-3 py-[5px] text-[12.5px] font-semibold text-muted-foreground transition-colors",
-                  status === s
-                    ? s === "open"
-                      ? "bg-green text-white hover:text-white"
-                      : s === "closed"
-                        ? "bg-(--danger-2) text-white hover:text-white"
-                        : "bg-muted-foreground text-white hover:text-white"
-                    : "hover:text-ink"
+      )}
+
+      <div id="details-content" className="spot-card-body">
+        {editingSpot ? (
+          <SpotBuilder
+            mode="edit"
+            draft={editDraft}
+            onChange={setEditDraft}
+            activeMap={null}
+            coords={[selected.lat, selected.lng]}
+            error={editSpotError}
+            submitLabel="Save changes"
+            onSubmit={handleSaveOwnSpot}
+            onCancel={() => setEditingSpot(false)}
+          />
+        ) : !editing ? (
+          <>
+            {(price !== null || selected.hoursNote) && (
+              <dl className="spot-facts">
+                {price !== null && (
+                  <div>
+                    <dt>Price</dt>
+                    <dd>
+                      {"$".repeat(Math.max(1, price + 1))}
+                      <span className="spot-facts-note">
+                        {PRICE_NOTE[
+                          Math.min(PRICE_NOTE.length - 1, Math.max(0, price))
+                        ]}
+                      </span>
+                    </dd>
+                  </div>
                 )}
-                onClick={() => onStatus(s)}
-              >
-                {s === "open" ? "Open" : s === "closed" ? "Closed" : "Unknown"}
-              </button>
-            ))}
-          </div>
-        </div>
-        )}
-        {stale && (
-          <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-warning/50 bg-warning/10 px-3 py-2 text-[13px]">
-            <span className="text-warning">⚠ Needs verification</span>
-            {userId ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="ml-auto"
-                onClick={onVerify}
-              >
-                I checked it — still valid
-              </Button>
-            ) : (
-              <span className="text-muted-foreground">Sign in to confirm it is still up to date.</span>
+                {selected.hoursNote && (
+                  <div>
+                    <dt>Hours</dt>
+                    <dd>{selected.hoursNote}</dd>
+                  </div>
+                )}
+              </dl>
             )}
-          </div>
-        )}
-        {(selected.priceLevel !== undefined && selected.priceLevel !== null) ||
-        selected.hoursNote ||
-        (selected.tags && selected.tags.length > 0) ||
-        selected.tip ? (
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
-            {selected.priceLevel !== undefined && selected.priceLevel !== null && (
-              <span className="inline-flex items-center gap-1.5" title="Price level">
-                {"$".repeat(Math.max(1, selected.priceLevel + 1))}
-              </span>
-            )}
-            {selected.hoursNote && (
-              <span className="inline-flex items-center gap-1.5">🕒 {selected.hoursNote}</span>
-            )}
+
             {selected.tags && selected.tags.length > 0 && (
-              <span className="inline-flex flex-wrap items-center gap-1.5">
+              <div className="spot-labels" aria-label="Tags">
                 {selected.tags.map((t) => (
-                  <span
-                    key={t}
-                    className="inline-block rounded-full border border-border bg-chip px-2 py-[1px] text-xs"
-                  >
+                  <span key={t} className="spot-label">
                     {t}
                   </span>
                 ))}
-              </span>
+              </div>
             )}
-            {selected.tip && <p className="spot-tip">💡 {selected.tip}</p>}
-          </div>
-        ) : null}
-        {userId && selected.createdBy === userId && (
-          <div className="mt-3 flex flex-wrap items-center gap-2.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-green-dark hover:bg-green/10 hover:text-green-dark"
-              onClick={() => (editingSpot ? setEditingSpot(false) : startEditSpot(selected))}
-            >
-              {editingSpot ? "Cancel" : "Edit spot"}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              onClick={handleDeleteSpot}
-            >
-              Delete
-            </Button>
-          </div>
-        )}
-        {allowReports && userId && selected.createdBy !== userId && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {reporting ? (
-              <>
+
+            {selected.tip && <p className="spot-card-tip">💡 {selected.tip}</p>}
+
+            {(mine || canReport) && (
+              <div className="spot-actions">
+                {mine && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-green-dark hover:bg-green/10 hover:text-green-dark"
+                      onClick={() =>
+                        editingSpot ? setEditingSpot(false) : startEditSpot(selected)
+                      }
+                    >
+                      {editingSpot ? "Cancel" : "Edit spot"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={handleDeleteSpot}
+                    >
+                      Delete
+                    </Button>
+                  </>
+                )}
+                {canReport && !reporting && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground hover:text-ink"
+                    onClick={() => setReporting(true)}
+                  >
+                    {reportDone ? "Reported ✓" : "Report"}
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {canReport && reporting && (
+              <div className="spot-report">
                 <Input
                   value={reportReason}
                   onChange={(e) => setReportReason(e.target.value)}
                   placeholder="Reason…"
-                  className="min-w-[140px] flex-1"
                 />
                 <Button
                   type="button"
@@ -284,107 +368,153 @@ export function SpotDetailPanel({
                 >
                   Cancel
                 </Button>
-              </>
-            ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="text-green-dark hover:bg-green/10 hover:text-green-dark"
-                onClick={() => setReporting(true)}
-              >
-                {reportDone ? "Reported ✓" : "Report"}
-              </Button>
+              </div>
             )}
-          </div>
-        )}
-      </div>
 
-      <div id="details-content" className="overflow-y-auto p-5">
-        {editingSpot ? (
-          <SpotBuilder
-            mode="edit"
-            draft={editDraft}
-            onChange={setEditDraft}
-            activeMap={null}
-            coords={[selected.lat, selected.lng]}
-            error={editSpotError}
-            submitLabel="Save changes"
-            onSubmit={handleSaveOwnSpot}
-            onCancel={() => setEditingSpot(false)}
-          />
-        ) : !editing ? (
-          <>
-            {allowReviews === false ? (
-              <p className="italic muted">Reviews are disabled for this map.</p>
-            ) : requireLoginToReview && !userId ? (
-              <p className="italic muted">
-                You must be signed in to review or vote on this map.
-              </p>
-            ) : (
-              <>
-                <h3 className="mt-0 mb-2 text-base font-bold">Add a review</h3>
-                <Textarea
-                  value={reviewText}
-                  onChange={(e) => setReviewText(e.target.value)}
-                  placeholder="How was your visit?"
-                  rows={2}
-                  className="w-full"
-                />
-                <div className="my-2 flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">Score</span>
-                  <select value={reviewScore} onChange={(e) => setReviewScore(Number(e.target.value))} className={cn(selectInputCls, "w-auto")}>
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <option key={n} value={n}>
-                        {n}
-                      </option>
-                    ))}
-                  </select>
-                  <Button type="button" variant="outline" size="sm" onClick={handleSaveReview}>
-                    Submit review
-                  </Button>
+            <section className="spot-photos">
+              <div className="spot-section-head">
+                <h3 className="spot-section-title">
+                  Photos
+                  <span className="spot-section-count">{photoCount}</span>
+                </h3>
+                {canAddPhoto && (
+                  <button
+                    type="button"
+                    className="spot-add-photo"
+                    onClick={() => photoInput.current?.click()}
+                  >
+                    Add photo
+                  </button>
+                )}
+              </div>
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                aria-label="Add a photo"
+                onChange={handlePhoto}
+              />
+              {photos.length > 0 && (
+                <div className="spot-photo-grid">
+                  {photos.map((p) => (
+                    <img
+                      key={p._id}
+                      src={p.url ?? p.dataUrl ?? ""}
+                      alt={`Photo of ${selected.name}`}
+                      className="spot-photo"
+                    />
+                  ))}
                 </div>
-              </>
-            )}
+              )}
+              {photos.length === 0 && photosLoading && (
+                <p className="spot-empty">Loading photos…</p>
+              )}
+              {photos.length === 0 && !photosLoading && allowPhotos !== false && (
+                <p className="spot-empty">
+                  {userId
+                    ? photosFull
+                      ? `This spot keeps up to ${maxPhotos} photos.`
+                      : "No photos yet — add the first one."
+                    : "Sign in to add a photo."}
+                </p>
+              )}
+              {allowPhotos === false && (
+                <p className="spot-empty">
+                  Photo uploads are disabled for this map.
+                </p>
+              )}
+              {photoError && <p className="spot-error">{photoError}</p>}
+            </section>
 
-            <div id="reviews-box" className="max-h-80 overflow-y-auto">
+            <section id="reviews-box" className="spot-reviews">
+              <div className="spot-section-head">
+                <h3 className="spot-section-title">
+                  Reviews
+                  <span className="spot-section-count">{bundle.reviews.length}</span>
+                </h3>
+              </div>
+
               {bundle.avgScore !== null && (
-                <div className="mb-3.5 flex items-center gap-2.5 border border-border bg-chip p-2.5">
-                  <span className="text-xl font-bold text-ink">
+                <div className="spot-rating">
+                  <span className="spot-rating-value">
                     {bundle.avgScore.toFixed(1)}
                   </span>
-                  <span className="inline-flex gap-px text-base">
+                  <span className="spot-rating-stars" aria-hidden="true">
                     {[1, 2, 3, 4, 5].map((n) => (
                       <span
                         key={n}
-                        className={n <= Math.round(bundle.avgScore as number) ? "text-warning" : "text-border"}
+                        className={
+                          n <= Math.round(bundle.avgScore as number) ? "on" : "off"
+                        }
                       >
                         ★
                       </span>
                     ))}
                   </span>
-                  <span className="text-xs text-muted-foreground">
-                    from {bundle.reviews.length} review{bundle.reviews.length === 1 ? "" : "s"}
+                  <span className="spot-rating-count">
+                    from {bundle.reviews.length} review
+                    {bundle.reviews.length === 1 ? "" : "s"}
                   </span>
                 </div>
               )}
-              {bundle.reviews.map((r) => (
-                <div id="reviews" key={r._id} className="border-t border-border py-3">
-                  <div className="review-head">
-                    <span className="review-score">{r.score}/5</span>
-                    <span className="review-author">{r.author}</span>
-                    <span id="review-date" className="text-xs text-muted-foreground">{r.date}</span>
+
+              {allowReviews === false ? (
+                <p className="spot-empty">Reviews are disabled for this map.</p>
+              ) : requireLoginToReview && !userId ? (
+                <p className="spot-empty">Sign in to review or vote on this map.</p>
+              ) : (
+                <div className="spot-review-form">
+                  <Textarea
+                    value={reviewText}
+                    onChange={(e) => setReviewText(e.target.value)}
+                    placeholder="How was your visit?"
+                    rows={2}
+                    className="w-full"
+                  />
+                  <div className="spot-review-form-row">
+                    <label className="spot-score">
+                      <span>Score</span>
+                      <select
+                        value={reviewScore}
+                        onChange={(e) => setReviewScore(Number(e.target.value))}
+                        className={cn(selectInputCls, "w-auto")}
+                      >
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <option key={n} value={n}>
+                            {n}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleSaveReview}
+                    >
+                      Submit review
+                    </Button>
                   </div>
-                  <p className="mt-1.5 mb-0">{r.review || <span className="italic">No review</span>}</p>
-                  <div className="mt-2 flex flex-wrap items-center justify-end gap-1.5">
+                </div>
+              )}
+
+              {bundle.reviews.map((r) => (
+                <article id="reviews" key={r._id} className="spot-review">
+                  <header className="spot-review-head">
+                    <span className="spot-review-score">{r.score}/5</span>
+                    <span className="spot-review-author">{r.author}</span>
+                    <span id="review-date" className="spot-review-date">
+                      {r.date}
+                    </span>
+                  </header>
+                  <p className="spot-review-text">
+                    {r.review || <span className="italic">No review</span>}
+                  </p>
+                  <div className="spot-review-actions">
                     <button
                       type="button"
-                      className={cn(
-                        "inline-flex cursor-pointer items-center gap-1 rounded-full border bg-chip px-2.5 py-1 text-xs font-semibold transition-colors",
-                        r.voted
-                          ? "border-green/40 bg-green/15 text-green-dark"
-                          : "border-transparent text-muted-foreground hover:text-green-dark"
-                      )}
+                      className={cn("spot-helpful", r.voted && "voted")}
                       onClick={() => r._id && handleVote(r._id)}
                       disabled={requireLoginToReview && !userId}
                     >
@@ -395,9 +525,12 @@ export function SpotDetailPanel({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="text-green-dark hover:bg-green/10 hover:text-green-dark"
+                        className="text-muted-foreground hover:text-ink"
                         onClick={() =>
-                          setReplyTarget({ reviewId: r._id as string, commentId: null })
+                          setReplyTarget({
+                            reviewId: r._id as string,
+                            commentId: null,
+                          })
                         }
                       >
                         Reply
@@ -408,8 +541,14 @@ export function SpotDetailPanel({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="text-green-dark hover:bg-green/10 hover:text-green-dark"
-                        onClick={() => setEditing({ id: r._id as string, review: r.review, score: r.score })}
+                        className="text-muted-foreground hover:text-ink"
+                        onClick={() =>
+                          setEditing({
+                            id: r._id as string,
+                            review: r.review,
+                            score: r.score,
+                          })
+                        }
                       >
                         Edit
                       </Button>
@@ -426,7 +565,7 @@ export function SpotDetailPanel({
                       </Button>
                     )}
                   </div>
-                  <div className="mt-2.5 border border-border bg-surface-2 p-2.5 text-left">
+                  <div className="spot-comments">
                     {(() => {
                       const byParent = new Map<
                         string,
@@ -436,7 +575,10 @@ export function SpotDetailPanel({
                       r.comments.forEach((c) => {
                         if (c.parentId && c._id) {
                           let arr = byParent.get(c.parentId);
-                          if (!arr) { arr = []; byParent.set(c.parentId, arr); }
+                          if (!arr) {
+                            arr = [];
+                            byParent.set(c.parentId, arr);
+                          }
                           arr.push(c);
                         } else {
                           roots.push(c);
@@ -446,39 +588,38 @@ export function SpotDetailPanel({
                         c: (typeof r.comments)[number],
                         depth: number
                       ) => {
-                        const children: (typeof r.comments)[number][] =
-                          c._id ? (byParent.get(c._id) ?? []) : [];
+                        const children: (typeof r.comments)[number][] = c._id
+                          ? byParent.get(c._id) ?? []
+                          : [];
                         const key = `${r._id}:${c._id ?? "root"}`;
-                        const mine =
-                          Boolean(userId) && c.user_fk === userId;
+                        const isMine = Boolean(userId) && c.user_fk === userId;
                         return (
                           <div
                             key={c._id}
-                            className={cn(
-                              "mb-2 pb-2",
-                              depth === 0 && "border-b border-border"
-                            )}
+                            className={cn("spot-comment", depth === 0 && "root")}
                           >
-                            <div className="flex flex-wrap items-center gap-2">
-                              <strong className="text-[12.5px] font-bold text-ink">{c.author}</strong>
-                              <span className="text-[11px] text-muted-foreground">{c.date}</span>
-                              {mine && (
+                            <div className="spot-comment-head">
+                              <strong>{c.author}</strong>
+                              <span>{c.date}</span>
+                              {isMine && (
                                 <Button
                                   type="button"
                                   variant="link"
                                   className="h-auto p-0 text-xs text-destructive hover:text-destructive"
-                                  onClick={() => c._id && handleDeleteComment(c._id)}
+                                  onClick={() =>
+                                    c._id && handleDeleteComment(c._id)
+                                  }
                                 >
                                   Delete
                                 </Button>
                               )}
                             </div>
-                            <p className="mt-0.5 mb-0 text-[13px] text-ink">{c.text}</p>
+                            <p className="spot-comment-text">{c.text}</p>
                             {r._id && allowComments !== false && (
                               <Button
                                 type="button"
                                 variant="link"
-                                className="mt-0.5 h-auto p-0 text-xs"
+                                className="mt-0.5 h-auto p-0 text-xs text-muted-foreground hover:text-ink"
                                 onClick={() =>
                                   setReplyTarget({
                                     reviewId: r._id as string,
@@ -492,17 +633,23 @@ export function SpotDetailPanel({
                             {r._id &&
                               replyTarget?.reviewId === r._id &&
                               replyTarget.commentId === c._id && (
-                                <div className="mt-2 flex gap-2">
+                                <div className="spot-reply-row">
                                   <Input
                                     autoFocus
                                     value={commentDrafts[key] || ""}
                                     onChange={(e) =>
-                                      setCommentDrafts((d) => ({ ...d, [key]: e.target.value }))
+                                      setCommentDrafts((d) => ({
+                                        ...d,
+                                        [key]: e.target.value,
+                                      }))
                                     }
                                     onKeyDown={(e) => {
                                       if (e.key === "Enter") {
                                         e.preventDefault();
-                                        handleComment(r._id as string, c._id ?? null);
+                                        handleComment(
+                                          r._id as string,
+                                          c._id ?? null
+                                        );
                                       }
                                     }}
                                     placeholder="Write a reply…"
@@ -521,7 +668,7 @@ export function SpotDetailPanel({
                                 </div>
                               )}
                             {children.length > 0 && (
-                              <div className="mt-2.5 ml-4 border-l-2 border-border pl-3">
+                              <div className="spot-comment-children">
                                 {children.map((ch) =>
                                   renderComment(ch, depth + 1)
                                 )}
@@ -534,21 +681,20 @@ export function SpotDetailPanel({
                         <>
                           {roots.map((c) => renderComment(c, 0))}
                           {r.comments.length === 0 && (
-                            <p className="italic muted mt-0 mb-0">
-                              No comments yet.
-                            </p>
+                            <p className="spot-empty">No comments yet.</p>
                           )}
                           {r._id &&
                             replyTarget?.reviewId === r._id &&
                             replyTarget.commentId === null && (
-                              <div className="mt-2 flex gap-2">
+                              <div className="spot-reply-row">
                                 <Input
                                   autoFocus
                                   value={commentDrafts[`${r._id}:root`] || ""}
                                   onChange={(e) =>
                                     setCommentDrafts((d) => ({
                                       ...d,
-                                      [`${r._id as string}:root`]: e.target.value,
+                                      [`${r._id as string}:root`]:
+                                        e.target.value,
                                     }))
                                   }
                                   onKeyDown={(e) => {
@@ -574,16 +720,16 @@ export function SpotDetailPanel({
                       );
                     })()}
                   </div>
-                </div>
+                </article>
               ))}
               {bundle.reviews.length === 0 && (
-                <p className="italic mb-0">No reviews yet — be the first!</p>
+                <p className="spot-empty">No reviews yet — be the first!</p>
               )}
-            </div>
+            </section>
           </>
         ) : (
           <div>
-            <h3 className="mt-0 mb-2 text-base font-bold">Edit review</h3>
+            <h3 className="spot-section-title">Edit review</h3>
             <Textarea
               value={editing.review}
               onChange={(e) => setEditing({ ...editing, review: e.target.value })}
@@ -592,7 +738,9 @@ export function SpotDetailPanel({
             />
             <select
               value={editing.score}
-              onChange={(e) => setEditing({ ...editing, score: Number(e.target.value) })}
+              onChange={(e) =>
+                setEditing({ ...editing, score: Number(e.target.value) })
+              }
               className={cn(selectInputCls, "my-2 w-auto")}
             >
               {[1, 2, 3, 4, 5].map((n) => (
@@ -601,48 +749,28 @@ export function SpotDetailPanel({
                 </option>
               ))}
             </select>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleEditReview(editing.id, editing.review, editing.score)}
-            >
-              Save
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground"
-              onClick={() => setEditing(null)}
-            >
-              Cancel
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  handleEditReview(editing.id, editing.review, editing.score)
+                }
+              >
+                Save
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground"
+                onClick={() => setEditing(null)}
+              >
+                Cancel
+              </Button>
+            </div>
           </div>
-        )}
-
-        <h3 className="mt-4 mb-2 text-base font-bold">Photos ({bundle.photos.length})</h3>
-        <div className="flex flex-wrap gap-2">
-          {(() => {
-            if (backendLive) {
-              const loaded = selected?._id ? spotPhotos[selected._id] ?? [] : [];
-              if (loaded.length === 0 && photosLoading) {
-                return <span className="italic">Loading photos…</span>;
-              }
-              return loaded.map((p) => (
-                <img key={p._id} src={p.url ?? p.dataUrl ?? ""} alt="spot" className="h-[88px] w-[88px] rounded-[var(--radius-sm)] border border-border object-cover shadow-(--shadow-sm)" />
-              ));
-            }
-            // Demo mode: mapData.photos already carry the image bytes.
-            return (bundle.photos as SpotPhoto[]).map((p) => (
-              <img key={p._id} src={p.url ?? p.dataUrl ?? ""} alt="spot" className="h-[88px] w-[88px] rounded-[var(--radius-sm)] border border-border object-cover shadow-(--shadow-sm)" />
-            ));
-          })()}
-        </div>
-        {allowPhotos === false ? (
-          <p className="italic muted">Photo uploads are disabled for this map.</p>
-        ) : (
-          <Input type="file" accept="image/*" onChange={handlePhoto} className="mt-2 max-w-[280px]" />
         )}
       </div>
     </div>

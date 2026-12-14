@@ -37,9 +37,10 @@ export const DEMO_MAP_IDS = {
 export const DEMO_ADMIN_USER_ID = "7";
 export type DemoMapRole = "moderator" | "reviewer" | "viewer";
 export const DEMO_MAP_ROLES: Record<string, Record<string, DemoMapRole>> = {
-  [DEMO_MAP_IDS.groceries]: { "5": "moderator", "6": "viewer" },
-  [DEMO_MAP_IDS.coffee]: { "5": "reviewer" },
+  [DEMO_MAP_IDS.groceries]: { "5": "moderator", "6": "viewer", "8": "reviewer" },
+  [DEMO_MAP_IDS.coffee]: { "5": "reviewer", "8": "reviewer" },
   [DEMO_MAP_IDS.streetfood]: { "6": "viewer" },
+  [DEMO_MAP_IDS.parks]: { "6": "viewer" },
 };
 
 export const DEMO_DEFAULT_ACCENT = "#61C67A";
@@ -377,12 +378,28 @@ export const DEMO_COMMENTS: ReviewComment[] = [
   { _id: "demo-comment-4", reviewId: "demo-review-11", parentId: null, user_fk: null, date: "2025-07-16", text: "Bonus tip — the basketball court next to Superkilen is lit at night." },
 ];
 
+// A seeded photo, drawn as an SVG so demo mode needs no image files: a soft
+// two-tone "photograph" with the place's caption along the bottom.
 function svgPhoto(fill: string, label: string): string {
+  // The label is text inside the SVG, so its own & < > must be escaped before
+  // the data URL is encoded (an "Aisles & specials" broke the whole image).
+  const safe = label.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string
+  );
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400">` +
-    `<rect width="640" height="400" rx="8" fill="${fill}"/>` +
-    `<text x="320" y="205" font-family="system-ui, sans-serif" font-size="32" fill="#ffffff" ` +
-    `text-anchor="middle">${label}</text></svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">` +
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="${fill}"/>` +
+    `<stop offset="1" stop-color="#111a17" stop-opacity="0.62"/>` +
+    `</linearGradient></defs>` +
+    `<rect width="640" height="400" fill="url(#g)"/>` +
+    `<circle cx="520" cy="80" r="46" fill="#ffffff" fill-opacity="0.22"/>` +
+    `<path d="M0 300 L180 210 L330 286 L470 190 L640 282 L640 400 L0 400 Z" fill="#111a17" fill-opacity="0.28"/>` +
+    `<rect x="0" y="326" width="640" height="74" fill="#111a17" fill-opacity="0.4"/>` +
+    `<text x="320" y="372" font-family="system-ui, sans-serif" font-size="26" fill="#ffffff" ` +
+    `text-anchor="middle">${safe}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
@@ -395,6 +412,21 @@ export const DEMO_PHOTOS: SpotPhoto[] = [
   { _id: "demo-photo-5", spotId: "demo-spot-a1", date: "2025-07-15", uploader_fk: null, dataUrl: svgPhoto("#9B6BF0", "Superkilen columns") },
   { _id: "demo-photo-6", spotId: "demo-spot-w1", date: "2025-07-22", uploader_fk: null, dataUrl: svgPhoto("#3BB0A0", "Harbour refill") },
   { _id: "demo-photo-7", spotId: "demo-spot-l1", date: "2025-07-29", uploader_fk: null, dataUrl: svgPhoto("#FF8A3D", "Falafel till late") },
+  // The groceries and the coffee map are filled out, so a spot's card opens
+  // with its photos, hours, price, tags and tip: a couple of maps whose spots
+  // are complete.
+  { _id: "demo-photo-8", spotId: "demo-spot-g1", date: "2025-06-02", uploader_fk: "2", dataUrl: svgPhoto("#61C67A", "The discount aisle") },
+  { _id: "demo-photo-9", spotId: "demo-spot-g1", date: "2025-06-03", uploader_fk: "2", dataUrl: svgPhoto("#27AE60", "Fresh bread at 18:00") },
+  { _id: "demo-photo-10", spotId: "demo-spot-g2", date: "2025-06-04", uploader_fk: "3", dataUrl: svgPhoto("#4BB0E8", "Market hall, Saturday") },
+  { _id: "demo-photo-11", spotId: "demo-spot-g2", date: "2025-06-05", uploader_fk: "2", dataUrl: svgPhoto("#2980B9", "Cheese counter") },
+  { _id: "demo-photo-12", spotId: "demo-spot-g3", date: "2025-06-06", uploader_fk: "3", dataUrl: svgPhoto("#61C67A", "The bread shelf") },
+  { _id: "demo-photo-13", spotId: "demo-spot-g5", date: "2025-06-07", uploader_fk: "2", dataUrl: svgPhoto("#F0AD00", "Aged gouda") },
+  { _id: "demo-photo-14", spotId: "demo-spot-c1", date: "2025-06-08", uploader_fk: "2", dataUrl: svgPhoto("#C99A5B", "The bar, mid-morning") },
+  { _id: "demo-photo-15", spotId: "demo-spot-c1", date: "2025-06-09", uploader_fk: "3", dataUrl: svgPhoto("#8B5A2B", "Filter roast, on the shelf") },
+  { _id: "demo-photo-16", spotId: "demo-spot-c2", date: "2025-06-10", uploader_fk: "2", dataUrl: svgPhoto("#C99A5B", "Espresso on the counter") },
+  { _id: "demo-photo-17", spotId: "demo-spot-c2", date: "2025-06-11", uploader_fk: "3", dataUrl: svgPhoto("#B07A48", "The corner window") },
+  { _id: "demo-photo-18", spotId: "demo-spot-c3", date: "2025-06-12", uploader_fk: "1", dataUrl: svgPhoto("#8B5A2B", "Tasting tray") },
+  { _id: "demo-photo-19", spotId: "demo-spot-c4", date: "2025-06-13", uploader_fk: "2", dataUrl: svgPhoto("#D08A3B", "The cinnamon bun") },
 ];
 
 export const DEMO_ZONES: Zone[] = [

@@ -21,9 +21,10 @@ Both modes share the same UI components; the `backendLive` flag in `lib/api-clie
 ## Features
 
 - Interactive map of spots (Leaflet / react-leaflet) with ratings, reviews, status (open / closed / unknown) and rich detail fields — price level, opening hours, tags and insider tips
-- Add new spots, search by name/city/street/tags, and pick a marker icon and colour
+- Add new spots, search by name/city/street/tags (tags read as plain labels, no `#`), and pick a marker icon and colour
+- A clean spot card: its status, price and hours as a small fact list, its tags as labels, the insider tip, the photos people saved (with an "Add photo" slot) and its reviews — the same card a visitor reads and an author edits
 - A universal spot builder: the same form adds a spot on the map and edits one its author owns, with a row of presets (café, restaurant, bakery, bar, groceries, market, park, sightseeing, street art, drinking water, shop, stay, health, sport, music, hidden gem) that paint the pin and start the tags and hours, plus every field a map can require — name, street, city, ZIP, price level, hours, tags (with the map's suggestions), insider tip and the pin's emoji/colour
-- Community tools: rate and review, comment on reviews, upload photos, and vote on "helpful" reviews
+- Community tools: rate and review, comment on reviews, save photos to a spot (downscaled in the browser, up to the map's limit), and vote on "helpful" reviews
 - Collaborative maps with zones (polygons _and_ circles by centre + radius) and routes (polylines with direction arrows) drawn on the map
 - Shape tools: click-to-snap to spots and existing corners, self-crossing outlines rejected, dense outlines simplified, duplicate clicks dropped, and route/shape sizes (area, radius, length) in every tooltip
 - Editing shapes after drawing: click a zone or route to rename, describe, recolour, re-value, resize a circle's radius, redraw its outline, hide/approve it (moderators) or delete it
@@ -50,14 +51,23 @@ Both modes share the same UI components; the `backendLive` flag in `lib/api-clie
 
 ## Demo accounts
 
-One click each on **/login** (demo mode), so every side of the app can be tried:
+Six accounts, one click each on **/login** (demo mode), so every side of the app can be tried:
 
 | Role | Email | Password | What it can do |
 | --- | --- | --- | --- |
 | Owner | `demo@peoplemaps.app` | `demo123` | runs Copenhagen Groceries: every admin view, settings and team |
 | Moderator | `moderator@peoplemaps.app` | `moderator123` | moderator on the groceries, reviewer on the coffee map: approves, edits and hides spots, but no settings or team |
-| Viewer | `viewer@peoplemaps.app` | `viewer123` | reads the groceries and the street food map and changes nothing (exports need the backend) |
+| Reviewer | `reviewer@peoplemaps.app` | `reviewer123` | reviewer on the groceries and the coffee map: approves and rejects, but cannot edit a spot |
+| Viewer | `viewer@peoplemaps.app` | `viewer123` | reads the groceries, the street food and the parks, and changes nothing |
+| Contributor | `contributor@peoplemaps.app` | `contributor123` | a plain member: a profile, no maps of their own |
 | Admin | `admin@peoplemaps.app` | `admin123` | runs every seeded map, its owner's included |
+
+The same accounts exist in the **live backend** for testing, with the same fake
+emails: `node scripts/seed-users.mjs` creates them in Supabase (the password is
+set again on accounts that already exist) and writes their roles on the seeded
+maps to MongoDB, then prints the table and the admin's user id to add to
+`ADMIN_USER_IDS`. It is for local and staging only — these passwords are
+public, so never seed them in production.
 
 ## Getting started
 
@@ -96,7 +106,8 @@ browser (Playwright, `e2e/`), from both sides:
   "my activity", picking a preset in the builder and rewriting the spot in the
   same builder, reporting another person's spot and the owner resolving it,
   keeping a spot's status up to date (and after a reload), and a zone opened
-  from the Layers list
+  from the Layers list, a photo saved to a spot (and kept after a reload),
+  and the map's tag filters reading without a `#`
 - `admin.spec.ts` — the map's owner: the Map admin tab and its tools, hiding,
   editing and destroying a spot (with the activity log), importing a GeoJSON
   file, banning and unbanning a user, the per-map display options showing up
@@ -105,7 +116,8 @@ browser (Playwright, `e2e/`), from both sides:
 - `roles.spec.ts` — the demo's four accounts, one click each on the login
   page: the owner's own map with every view, a viewer who reads the lists and
   changes nothing, a moderator who hides and restores a spot but has no
-  settings, and the admin who opens any map's settings
+  settings, a reviewer who approves but cannot edit, and the admin who opens
+  any map's settings
 - `demo.spec.ts`, `spot.spec.ts`, `shape.spec.ts` — the home listing and the
   demo notifications, a spot deep link with a review and its Escape handling,
   and a zone renamed from the Layers list

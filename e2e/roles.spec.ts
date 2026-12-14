@@ -45,7 +45,10 @@ test("a viewer reads the map's admin lists and changes nothing", async ({
   await expect(
     page.getByRole("button", { name: /Street Food Favorites/ })
   ).toBeVisible();
-  await expect(page.getByText("viewer", { exact: true })).toHaveCount(2);
+  await expect(
+    page.getByRole("button", { name: /Hidden Parks & Gardens/ })
+  ).toBeVisible();
+  await expect(page.getByText("viewer", { exact: true })).toHaveCount(3);
 
   // Reading is all a viewer can do: no settings, no team, no import, and no
   // buttons on a spot.
@@ -132,4 +135,29 @@ test("the admin manages every map, including the ones they do not own", async ({
   await expect(
     page.getByRole("button", { name: "Late Night Eats" })
   ).toBeVisible();
+});
+
+test("a reviewer approves spots but cannot edit the map", async ({ page }) => {
+  await signInAsRole(page, "Reviewer");
+  await openMapAdmin(page);
+
+  // Reviewer on both the groceries and the coffee map.
+  await expect(page.getByText("reviewer", { exact: true })).toHaveCount(2);
+
+  // Approving and rejecting only: no content editing, no settings, no import.
+  await expect(
+    page.getByRole("button", { name: "Settings", exact: true })
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Import GeoJSON" })
+  ).toHaveCount(0);
+  const row = page
+    .getByRole("listitem")
+    .filter({ hasText: "Rema 1000 Nørrebrogade" });
+  await expect(row.getByRole("button", { name: "Edit", exact: true })).toHaveCount(
+    0
+  );
+  await expect(row.getByRole("button", { name: "Hide", exact: true })).toHaveCount(
+    0
+  );
 });

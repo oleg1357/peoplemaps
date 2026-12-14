@@ -1,4 +1,4 @@
-/* --- PeopleMaps styles: components (extracted from app/globals.css) --- */
+﻿/* --- PeopleMaps styles: components (extracted from app/globals.css) --- */
 /* ---------- Buttons ---------- */
 button {
   font-family: var(--font);
@@ -302,6 +302,26 @@ button {
 .demo-account-go {
   flex: 0 0 auto;
   color: var(--muted);
+}
+
+/* On a phone the six rows keep their role and email on one line: the hint is
+   a desktop extra, so the whole list fits above the fold. */
+@media (max-width: 640px) {
+  .demo-account {
+    padding: 7px 9px;
+  }
+
+  .demo-account-role {
+    min-width: 66px;
+  }
+
+  .demo-account-email {
+    font-size: 12px;
+  }
+
+  .demo-account-note {
+    display: none;
+  }
 }
 
 .demo-account:hover .demo-account-go {

@@ -20,7 +20,13 @@ export async function signIn(page: Page): Promise<void> {
 
 // The demo's seeded accounts, one click each on /login (lib/auth-data.ts):
 // the owner of the seeded maps, a moderator, a viewer and the global admin.
-export type DemoRole = "Owner" | "Moderator" | "Viewer" | "Admin";
+export type DemoRole =
+  | "Owner"
+  | "Moderator"
+  | "Reviewer"
+  | "Viewer"
+  | "Contributor"
+  | "Admin";
 
 export async function signInAsRole(
   page: Page,
