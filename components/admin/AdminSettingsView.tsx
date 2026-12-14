@@ -202,6 +202,8 @@ export default function AdminSettingsView({
                 key={c}
                 className={`swatch ${draft.accentColor === c ? "active" : ""}`}
                 style={{ background: c }}
+                aria-pressed={draft.accentColor === c}
+                aria-label={`Accent color ${c}`}
                 onClick={() => setDraft({ ...draft, accentColor: c })}
               />
             ))}

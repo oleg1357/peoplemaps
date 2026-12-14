@@ -23,6 +23,9 @@
 
 .admin-head {
   position: relative;
+  /* On a phone the Create map button sits in this block, so it needs its own
+     gap before the map buttons rather than touching them. */
+  margin-bottom: 16px;
 }
 
 .admin-empty {
@@ -125,8 +128,11 @@
 .admin-row-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   flex-wrap: wrap;
+  /* When the actions wrap under the spot's text they stay on the right. */
+  margin-left: auto;
 }
 
 .admin-spot.edit {
@@ -236,9 +242,17 @@
   line-height: 1;
 }
 
+/* The emoji sits on a white face inside the coloured ring, so a green cart
+   or a brown coffee still reads against the disc's own colour. */
 .pm-marker > span {
   font-size: inherit;
   line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
 }
 
 .pm-marker-wrap {
@@ -369,8 +383,9 @@
   transform: scale(1.12);
 }
 
+/* A white gap keeps the green ring visible around the green swatch too. */
 .swatch.active {
-  box-shadow: 0 0 0 2px var(--green);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--green);
 }
 
 .marker-picker-colors input[type="color"] {

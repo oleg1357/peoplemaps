@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -137,6 +137,21 @@ export default function AdminModeratorsView({
     };
   }
 
+  // Drop the drafts of people who left the team, so someone re-invited later
+  // starts from their stored role rather than a stale, unsaved edit.
+  useEffect(() => {
+    setDrafts((prev) => {
+      const present = new Set(moderators.map((m) => m.userId));
+      const next: typeof prev = {};
+      let dropped = false;
+      for (const [id, draft] of Object.entries(prev)) {
+        if (present.has(id)) next[id] = draft;
+        else dropped = true;
+      }
+      return dropped ? next : prev;
+    });
+  }, [moderators]);
+
   function isDirty(m: MapRoleEntry) {
     const d = getDraft(m);
     if (d.role !== (m.role ?? "moderator")) return true;
@@ -216,9 +231,12 @@ export default function AdminModeratorsView({
 
       {/* ------- Invite form ------- */}
       <form onSubmit={submitInvite} className="space-y-3">
-        <Label className="text-sm font-medium">Invite by email</Label>
+        <Label htmlFor="invite-email" className="text-sm font-medium">
+          Invite by email
+        </Label>
         <div className="flex flex-wrap items-end gap-3">
           <Input
+            id="invite-email"
             type="email"
             placeholder="user@example.com"
             className="w-full sm:w-64"
@@ -228,14 +246,17 @@ export default function AdminModeratorsView({
           />
 
           <div className="flex items-center gap-2">
-            <Label className="whitespace-nowrap text-xs text-muted-foreground">
+            <Label
+              htmlFor="invite-role"
+              className="whitespace-nowrap text-xs text-muted-foreground"
+            >
               Role preset
             </Label>
             <Select
               value={inviteRole}
               onValueChange={(v) => handleInviteRoleChange(v as MapRoleType)}
             >
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger id="invite-role" className="w-[140px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -339,7 +360,10 @@ export default function AdminModeratorsView({
                           setDraftRole(m.userId, v as MapRoleType)
                         }
                       >
-                        <SelectTrigger className="w-[130px] text-xs">
+                        <SelectTrigger
+                          className="w-[130px] text-xs"
+                          aria-label={`Role for ${m.displayName || m.email || m.userId}`}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -374,7 +398,7 @@ export default function AdminModeratorsView({
 
                   {/* Action row */}
                   <div className="flex items-center gap-2 pt-1">
-                    {dirty ? (
+                    {dirty && (
                       <>
                         <Button
                           size="sm"
@@ -392,10 +416,6 @@ export default function AdminModeratorsView({
                           Discard
                         </Button>
                       </>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">
-                        Saved
-                      </span>
                     )}
 
                     <Button

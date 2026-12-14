@@ -79,7 +79,16 @@ test("a visitor reads a spot without being able to confirm it", async ({
   await expect(panel.getByText("💡 The cheap coffee beans are actually great.")).toBeVisible();
   await expect(panel.getByText("from 2 reviews")).toBeVisible();
   await expect(panel.getByText("Parking is a pain but prices are unbeatable.")).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Helpful" }).first()).toBeVisible();
+
+  // Reviews are readable, but voting, replying, reviewing, adding photos and
+  // reporting all need an account, as the API does (401/403).
+  await expect(panel.getByRole("button", { name: "Helpful" })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Reply" })).toHaveCount(0);
+  await expect(panel.locator(".spot-review-form")).toHaveCount(0);
+  await expect(
+    panel.getByText("Sign in to review and vote on this spot.")
+  ).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Add a photo" })).toHaveCount(0);
 
   // Reporting is for signed-in people; the status is confirmed by them too.
   await expect(panel.getByRole("button", { name: "Report" })).toHaveCount(0);

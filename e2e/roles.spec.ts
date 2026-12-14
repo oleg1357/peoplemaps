@@ -32,10 +32,29 @@ test("the owner sees their own map, with every admin view", async ({ page }) => 
   ).toBeVisible();
 });
 
-test("a viewer reads the map's admin lists and changes nothing", async ({
+test("the owner's team lists the seeded people and takes an invite", async ({
   page,
 }) => {
-  await signInAsRole(page, "Viewer");
+  await signIn(page);
+  await openMapAdmin(page);
+  await page.getByRole("button", { name: "Moderators", exact: true }).click();
+
+  // The seeded team (lib/demo-data.ts): a moderator, a reviewer and a viewer,
+  // the same people the map list tags with a role chip.
+  await expect(page.getByText("Mia Moderator")).toBeVisible();
+  await expect(page.getByText("Ravi Reviewer")).toBeVisible();
+  await expect(page.getByText("Vik Viewer")).toBeVisible();
+
+  // An invite finds the account by email and adds it to the team.
+  await page.getByLabel("Invite by email").fill("contributor@peoplemaps.app");
+  await page.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(page.getByText("Team member added.")).toBeVisible();
+  await expect(page.getByText("Cleo Contributor")).toBeVisible();
+});
+
+test("a viewer reads the map's admin lists and changes nothing", async ({
+  page,
+}) => {  await signInAsRole(page, "Viewer");
   await openMapAdmin(page);
 
   // The maps they hold a role on, each with its role beside the title.

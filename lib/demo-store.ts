@@ -16,7 +16,8 @@ import {
   DEMO_NOTIFICATIONS,
 } from "./demo-data";
 import { getUser } from "./auth-store";
-import { ROLE_CAPABILITIES } from "./roles";
+import { SEED_ACCOUNTS } from "./auth-data";
+import { ROLE_CAPABILITIES, type MapCapability } from "./roles";
 import type {
   Spot,
   Zone,
@@ -32,7 +33,12 @@ import type {
   NotificationEntry,
   ModerationStatus,
 } from "./types";
-import type { AdminMapsResponse, MapData, MapDataOptions } from "./api-client";
+import type {
+  AdminMapsResponse,
+  MapData,
+  MapDataOptions,
+  MapRoleEntry,
+} from "./api-client";
 
 const LS = {
   spots: "peoplemaps_demo_spots",
@@ -46,6 +52,7 @@ const LS = {
   bans: "peoplemaps_demo_bans",
   activity: "peoplemaps_demo_activity",
   notifications: "peoplemaps_demo_notifications",
+  roles: "peoplemaps_demo_roles",
 } as const;
 
 function readCollection<T>(key: string, seed: T[]): T[] {
@@ -476,6 +483,9 @@ export async function demoAddReview(
   review: string,
   userId?: string | null
 ): Promise<Review | null> {
+  if (!(userId ?? currentUserId())) {
+    throw new Error("You must be signed in to review this spot.");
+  }
   const spot = spots().find((s) => s._id === spotId);
   if (!spot) return null;
   const doc: Review = {
@@ -525,6 +535,9 @@ export async function demoAddComment(
   text: string,
   opts: { userId?: string | null; parentId?: string | null; authorName?: string } = {}
 ): Promise<ReviewComment | null> {
+  if (!(opts.userId ?? currentUserId())) {
+    throw new Error("You must be signed in to comment.");
+  }
   const doc: ReviewComment = {
     _id: uid("comment"),
     reviewId,
@@ -584,6 +597,9 @@ export async function demoFetchStatus(spotId: string): Promise<SpotStatus> {
 }
 
 export async function demoSetStatus(spotId: string, status: SpotStatus): Promise<void> {
+  if (!currentUserId()) {
+    throw new Error("You must be signed in to update a spot's status.");
+  }
   saveSpots(spots().map((s) => (s._id === spotId ? { ...s, status } : s)));
 }
 
@@ -806,17 +822,20 @@ export async function demoFetchAdminMaps(): Promise<AdminMapsResponse> {
   const userId = currentUserId();
   // The demo's people have seeded standings: the owner of a map is its
   // `ownerId`, the admin runs every map, and a team member holds their role
-  // here (lib/demo-data.ts), so the admin views gate the same way as the API.
+  // here (lib/demo-data.ts seeds it, the Moderators tab edits it), so the admin
+  // views gate the same way as the API.
   const isAdmin = userId === DEMO_ADMIN_USER_ID;
+  const team = teamRows();
   const entries = DEMO_MAPS.map((m) => {
     const list = spots().filter((s) => s.mapId === m._id);
+    const member = userId
+      ? team.find((t) => t.mapId === m._id && t.userId === userId)
+      : undefined;
     const role: "owner" | "moderator" | "reviewer" | "viewer" | undefined =
-      m.ownerId && m.ownerId === userId
-        ? "owner"
-        : (userId && DEMO_MAP_ROLES[m._id]?.[userId]) || undefined;
+      m.ownerId && m.ownerId === userId ? "owner" : member?.role;
     const caps =
       role && role !== "owner" && !isAdmin
-        ? [...ROLE_CAPABILITIES[role]]
+        ? (member?.capabilities ?? [...ROLE_CAPABILITIES[role]])
         : undefined;
     return {
       ...m,
@@ -835,6 +854,117 @@ export async function demoFetchAdminMaps(): Promise<AdminMapsResponse> {
     isAdmin,
   };
 }
+
+// ---- Map team roles (demo) ----
+// The seeded roles (lib/demo-data.ts) are every demo map's starting team; the
+// invites, role changes and removals below persist in localStorage, mirroring
+// the owner-only /api/admin/maps/roles route.
+interface DemoTeamRow {
+  _id: string;
+  mapId: string;
+  userId: string;
+  role: "viewer" | "reviewer" | "moderator";
+  capabilities?: MapRoleEntry["capabilities"];
+  displayName: string;
+  email?: string;
+  addedBy: string;
+  addedAt: string;
+}
+
+const DEMO_TEAM_SEED: DemoTeamRow[] = Object.entries(DEMO_MAP_ROLES).flatMap(
+  ([mapId, byUser]) =>
+    Object.entries(byUser).map(([userId, role]) => {
+      const account = SEED_ACCOUNTS.find((a) => String(a.id) === userId);
+      return {
+        _id: `role-${mapId}-${userId}`,
+        mapId,
+        userId,
+        role,
+        displayName: account
+          ? `${account.firstName} ${account.lastName}`.trim()
+          : userId,
+        email: account?.email,
+        addedBy: DEMO_ADMIN_USER_ID,
+        addedAt: "2026-01-10T09:00:00.000Z",
+      };
+    })
+);
+
+function teamRows(): DemoTeamRow[] {
+  return readCollection(LS.roles, DEMO_TEAM_SEED);
+}
+
+function membersOf(mapId: string): MapRoleEntry[] {
+  return teamRows()
+    .filter((m) => m.mapId === mapId)
+    .map(({ mapId: _mapId, ...member }) => member);
+}
+
+export async function demoFetchMapRoles(mapId: string): Promise<MapRoleEntry[]> {
+  return membersOf(mapId);
+}
+
+export async function demoAddMapRole(
+  mapId: string,
+  email: string,
+  role: "viewer" | "reviewer" | "moderator" = "moderator",
+  capabilities?: MapCapability[]
+): Promise<MapRoleEntry[]> {
+  const account = SEED_ACCOUNTS.find(
+    (a) => a.email.trim().toLowerCase() === email.trim().toLowerCase()
+  );
+  if (!account) {
+    throw new Error("No account found with that email address.");
+  }
+  const userId = String(account.id);
+  const rows = teamRows();
+  if (rows.some((m) => m.mapId === mapId && m.userId === userId)) {
+    throw new Error("That user is already on this map's team.");
+  }
+  rows.push({
+    _id: uid("role"),
+    mapId,
+    userId,
+    role,
+    ...(capabilities && capabilities.length ? { capabilities } : {}),
+    displayName: `${account.firstName} ${account.lastName}`.trim(),
+    email: account.email,
+    addedBy: currentUserId() ?? DEMO_ADMIN_USER_ID,
+    addedAt: new Date().toISOString(),
+  });
+  writeCollection(LS.roles, rows);
+  return membersOf(mapId);
+}
+
+export async function demoUpdateMapRole(
+  mapId: string,
+  userId: string,
+  patch: { role?: "viewer" | "reviewer" | "moderator"; capabilities?: MapCapability[] }
+): Promise<MapRoleEntry[]> {
+  const rows = teamRows();
+  const row = rows.find((m) => m.mapId === mapId && m.userId === userId);
+  if (!row) throw new Error("That user is not on this map's team.");
+  if (patch.role) row.role = patch.role;
+  // An explicit empty list means "no grants", as the API treats it.
+  if (patch.capabilities !== undefined) {
+    row.capabilities = patch.capabilities.length ? patch.capabilities : null;
+  }
+  writeCollection(LS.roles, rows);
+  return membersOf(mapId);
+}
+
+export async function demoRemoveMapRole(
+  mapId: string,
+  userId: string
+): Promise<void> {
+  const rows = teamRows();
+  const next = rows.filter((m) => !(m.mapId === mapId && m.userId === userId));
+  if (next.length === rows.length) {
+    throw new Error("That user is not on this map's team.");
+  }
+  writeCollection(LS.roles, next);
+}
+
 
 // Session-only map settings edit: writes onto the seeded document in DEMO_MAPS.
 export async function demoUpdateMapSettings(

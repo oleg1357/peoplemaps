@@ -40,7 +40,6 @@ interface SpotDetailPanelProps {
   status: SpotStatus;
   stale?: boolean;
   onVerify?: () => void;
-  requireLoginToReview?: boolean;
   onStatus: (s: SpotStatus) => void;
   // The map's settings: visitors may change the status, and may report a spot.
   canSetStatus?: boolean;
@@ -109,7 +108,6 @@ export function SpotDetailPanel({
   status,
   stale = false,
   onVerify,
-  requireLoginToReview = false,
   onStatus,
   canSetStatus = true,
   allowReports = true,
@@ -213,9 +211,9 @@ export function SpotDetailPanel({
         </button>
       </header>
 
-      {(canSetStatus || stale) && (
+      {((canSetStatus && userId) || stale) && (
         <div className="spot-card-status">
-          {canSetStatus && (
+          {canSetStatus && userId && (
             <div className="spot-status" role="group" aria-label="Spot status">
               {(["open", "closed", "unknown"] as SpotStatus[]).map((s) => (
                 <button
@@ -387,14 +385,16 @@ export function SpotDetailPanel({
                   </button>
                 )}
               </div>
-              <input
-                ref={photoInput}
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                aria-label="Add a photo"
-                onChange={handlePhoto}
-              />
+              {canAddPhoto && (
+                <input
+                  ref={photoInput}
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  aria-label="Add a photo"
+                  onChange={handlePhoto}
+                />
+              )}
               {photos.length > 0 && (
                 <div className="spot-photo-grid">
                   {photos.map((p) => (
@@ -461,8 +461,10 @@ export function SpotDetailPanel({
 
               {allowReviews === false ? (
                 <p className="spot-empty">Reviews are disabled for this map.</p>
-              ) : requireLoginToReview && !userId ? (
-                <p className="spot-empty">Sign in to review or vote on this map.</p>
+              ) : !userId ? (
+                <p className="spot-empty">
+                  Sign in to review and vote on this spot.
+                </p>
               ) : (
                 <div className="spot-review-form">
                   <Textarea
@@ -512,15 +514,16 @@ export function SpotDetailPanel({
                     {r.review || <span className="italic">No review</span>}
                   </p>
                   <div className="spot-review-actions">
-                    <button
-                      type="button"
-                      className={cn("spot-helpful", r.voted && "voted")}
-                      onClick={() => r._id && handleVote(r._id)}
-                      disabled={requireLoginToReview && !userId}
-                    >
-                      Helpful{r.helpfulCount ? ` (${r.helpfulCount})` : ""}
-                    </button>
-                    {r._id && allowComments !== false && (
+                    {r._id && userId && (
+                      <button
+                        type="button"
+                        className={cn("spot-helpful", r.voted && "voted")}
+                        onClick={() => r._id && handleVote(r._id)}
+                      >
+                        Helpful{r.helpfulCount ? ` (${r.helpfulCount})` : ""}
+                      </button>
+                    )}
+                    {r._id && userId && allowComments !== false && (
                       <Button
                         type="button"
                         variant="ghost"
@@ -615,7 +618,7 @@ export function SpotDetailPanel({
                               )}
                             </div>
                             <p className="spot-comment-text">{c.text}</p>
-                            {r._id && allowComments !== false && (
+                            {r._id && userId && allowComments !== false && (
                               <Button
                                 type="button"
                                 variant="link"

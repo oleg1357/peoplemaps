@@ -119,6 +119,9 @@ export function MarkerPreview({
       style={{
         width: size,
         height: size,
+        // The emoji shrinks with the disc; at the default 15px it was clipped
+        // behind the white keyline on the map buttons' 18px preview.
+        fontSize: Math.max(9, Math.round(size * 0.6)),
         background: getMarkerColor(color, DEFAULT_MARKER.color),
       }}
     >

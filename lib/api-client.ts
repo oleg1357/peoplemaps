@@ -46,6 +46,10 @@ import {
   demoUnbanUser,
   demoFetchAdminActivity,
   demoFetchMapContributors,
+  demoFetchMapRoles,
+  demoAddMapRole,
+  demoUpdateMapRole,
+  demoRemoveMapRole,
   demoFetchNotifications,
   demoMarkNotificationsRead,
   demoFetchSpotsInView,
@@ -736,7 +740,9 @@ export interface MapRolesResponse {
 }
 
 export async function fetchMapModerators(mapId: string): Promise<MapRolesResponse | null> {
-  if (!backendLive) return null;
+  if (!backendLive) {
+    return { mapId, members: await demoFetchMapRoles(mapId) };
+  }
   return req<MapRolesResponse>(`/api/admin/maps/roles?mapId=${encodeURIComponent(mapId)}`);
 }
 
@@ -746,6 +752,9 @@ export async function addMapModerator(
   role: MapRoleType = "moderator",
   capabilities?: MapCapability[]
 ): Promise<MapRolesResponse> {
+  if (!backendLive) {
+    return { mapId, members: await demoAddMapRole(mapId, email, role, capabilities) };
+  }
   return req<MapRolesResponse>("/api/admin/maps/roles", {
     method: "POST",
     body: JSON.stringify({
@@ -763,6 +772,9 @@ export async function updateMapModerator(
   userId: string,
   patch: { role?: MapRoleType; capabilities?: MapCapability[] }
 ): Promise<MapRolesResponse> {
+  if (!backendLive) {
+    return { mapId, members: await demoUpdateMapRole(mapId, userId, patch) };
+  }
   return req<MapRolesResponse>("/api/admin/maps/roles", {
     method: "PATCH",
     body: JSON.stringify({ mapId, userId, ...patch }),
@@ -773,6 +785,10 @@ export async function removeMapModerator(
   mapId: string,
   userId: string
 ): Promise<void> {
+  if (!backendLive) {
+    await demoRemoveMapRole(mapId, userId);
+    return;
+  }
   await req(
     `/api/admin/maps/roles?mapId=${encodeURIComponent(mapId)}&userId=${encodeURIComponent(userId)}`,
     { method: "DELETE" }

@@ -2393,7 +2393,6 @@ export function MapsHomePage({
           allowPhotos={activeMap?.allowPhotos ?? true}
           maxPhotos={activeMap?.maxPhotosPerSpot ?? 6}
           photoError={photoError}
-          requireLoginToReview={activeMap?.requireLoginToReview ?? false}
           editingSpot={editingSpot}
           setEditingSpot={setEditingSpot}
           startEditSpot={startEditSpot}
