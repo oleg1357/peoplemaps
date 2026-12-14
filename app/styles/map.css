@@ -2429,6 +2429,13 @@
   bottom: 24px;
   left: 16px;
 }
+
+/* A form owns the map's bottom-left corner: the legend sits under the add and
+   draw cards, so it steps aside while one is open (as it already did on
+   phones). */
+.map-container.form-open .choropleth-legend-wrap {
+  display: none;
+}
 .choropleth-legend {
   background: var(--glass-solid);
   border: 1px solid var(--border);

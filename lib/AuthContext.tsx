@@ -103,7 +103,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (isGuestOnly && activeUserId) {
       router.replace("/");
     } else if (isProtected && !activeUserId) {
-      router.replace("/notfound");
+      // A signed-out visitor is asked to sign in rather than shown a 404 for
+      // a page that exists (its own dashboard, its profile, the map admin).
+      router.replace("/login");
     }
   }, [hydrated, activeUserId, pathname, router]);
 

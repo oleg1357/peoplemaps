@@ -75,10 +75,28 @@ Open http://localhost:3000. All data is seeded into `localStorage` in demo mode.
 polygon/circle, zone aggregation, area/length, self-intersection, snapping,
 simplification), the colour ramps/legend, the role capabilities, the marker
 catalog, the GeoJSON import, the road routing (URL, response parsing, time)
-and the plan's map-quota messages. `npm run test:e2e` drives the demo in a browser (Playwright, `e2e/`):
-the home page, the demo sign-in and its notifications, a spot deep link with a
-review, the shape panel opened from the Layers list, and the dashboard's Map
-admin tab. `npx tsc --noEmit` type-checks the whole app, and
+and the plan's map-quota messages. `npm run test:e2e` drives the demo in a
+browser (Playwright, `e2e/`), from both sides:
+
+- `visitor.spec.ts` — the plain visitor: the home page's category filter, a
+  map opened from a card, its search count and Enter shortcut, a spot's panel
+  read without an account, the sign-in prompt before adding a spot, About, the
+  404, a wrong password, the protected pages, and a new account signing up
+  and out
+- `member.spec.ts` — a signed-in contributor: adding a spot and finding it in
+  "my activity", reporting another person's spot and the owner resolving it,
+  keeping a spot's status up to date (and after a reload), and a zone opened
+  from the Layers list
+- `admin.spec.ts` — the map's owner: the Map admin tab and its tools, hiding,
+  editing and destroying a spot (with the activity log), importing a GeoJSON
+  file, banning and unbanning a user, the per-map display options showing up
+  on the map, the free plan's quota and the demo's create-map error, and the
+  zones, routes and contributors views
+- `demo.spec.ts`, `spot.spec.ts`, `shape.spec.ts` — the home listing and the
+  demo notifications, a spot deep link with a review and its Escape handling,
+  and a zone renamed from the Layers list
+
+`npx tsc --noEmit` type-checks the whole app, and
 `.github/workflows/ci.yml` runs lint + types + tests + build, then the e2e
 suite, on every push.
 

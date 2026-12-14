@@ -1682,7 +1682,7 @@ export function AdminSpotRow({
   }
 
   return (
-    <li className={`admin-spot ${pending ? "pending" : ""} ${spot.hidden ? "hidden" : ""}`}>
+    <li className={`admin-spot ${pending ? "pending" : ""} ${spot.hidden ? "is-hidden" : ""}`}>
       <div className="admin-spot-main">
         {selectable && (
           <label className="admin-select-check" onClick={(e) => e.stopPropagation()}>
@@ -1708,7 +1708,7 @@ export function AdminSpotRow({
           <span className={`admin-spot-chip ${spot.moderation ?? "legacy"}`}>
             {spot.moderation ?? "visible"}
           </span>
-          {spot.hidden && <span className="admin-spot-chip hidden">hidden</span>}
+          {spot.hidden && <span className="admin-spot-chip is-hidden">hidden</span>}
         </div>
         <div className="admin-spot-sub">
           {[spot.street, spot.city].filter(Boolean).join(", ") ||
@@ -1876,7 +1876,7 @@ export function ZoneAdminRow({
   }
 
   return (
-    <li className={`admin-spot ${pending ? "pending" : ""} ${zone.hidden ? "hidden" : ""}`}>
+    <li className={`admin-spot ${pending ? "pending" : ""} ${zone.hidden ? "is-hidden" : ""}`}>
       <div className="admin-spot-main">
         <div className="admin-spot-title">
           <span
@@ -1897,7 +1897,7 @@ export function ZoneAdminRow({
               {Number.isFinite(zone.valueCount) ? ` · ${zone.valueCount}` : ""}
             </span>
           )}
-          {zone.hidden && <span className="admin-spot-chip hidden">hidden</span>}
+          {zone.hidden && <span className="admin-spot-chip is-hidden">hidden</span>}
         </div>
         <div className="admin-spot-sub">
           {zone.shape === "polygon"
@@ -2014,7 +2014,7 @@ export function RouteAdminRow({
   }
 
   return (
-    <li className={`admin-spot ${pending ? "pending" : ""} ${route.hidden ? "hidden" : ""}`}>
+    <li className={`admin-spot ${pending ? "pending" : ""} ${route.hidden ? "is-hidden" : ""}`}>
       <div className="admin-spot-main">
         <div className="admin-spot-title">
           <span
@@ -2026,7 +2026,7 @@ export function RouteAdminRow({
           <span className={`admin-spot-chip ${route.moderation ?? "legacy"}`}>
             {route.moderation ?? "visible"}
           </span>
-          {route.hidden && <span className="admin-spot-chip hidden">hidden</span>}
+          {route.hidden && <span className="admin-spot-chip is-hidden">hidden</span>}
         </div>
         <div className="admin-spot-sub">
           {`${route.points?.length ?? 0} points`}
