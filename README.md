@@ -38,6 +38,7 @@ Both modes share the same UI components; the `backendLive` flag in `lib/api-clie
 - Directions: automatic road routes between A and B from the public OSRM servers (OpenStreetMap data, ODbL) — click a point or a spot for each end, pick driving / walking / cycling (a per-map default), read the distance and time, and "Save as route" to keep the road on the map. `POST /api/route` proxies the lookups, so the page only talks to its own origin
 - Map chrome for map creators: wheel zoom, the zoom buttons, a scale bar and the map's units (metric or imperial, for the measure card, zone sizes and route lengths), the tag/rating filter card, the action rail (measure, draw, add), and whether visitors may change a spot's status or report a spot (hidden in the panel and refused by the API)
 - Moderation: map owners and moderators can approve, reject, hide or destroy spots, zones and routes; report and ban systems; an activity/audit log — the panel administers the seeded maps in demo mode too
+- Roles: a map's owner manages the map itself (settings, team, deletion), its moderators get content control (and may import), reviewers approve and reject, and viewers read and export — each sees only the maps they hold a role on, with the role beside its name, and the admin sees them all
 - Notifications: the bell in the nav tells a contributor when their spot/zone/route was approved or rejected, and when someone replies to their review (unread badge, mark one/all as read)
 - Accessible panels: the spot and shape panels trap Tab, close on Escape and hand focus back to the map; map messages are announced, and the Layers panel lists zones and routes so they can be opened without aiming at their outline
 - Export and import: owners and moderators download a map as GeoJSON (spots, polygons, circles as rings and routes as lines) or as one CSV table of spots, zones and routes, and import a GeoJSON file back (points become spots, polygons zones and lines routes; works in demo mode too)
@@ -47,10 +48,16 @@ Both modes share the same UI components; the `backendLive` flag in `lib/api-clie
 - Photo uploads are downscaled in the browser (1280 px, JPEG) before they are stored, so they stay small
 - Light/dark theme, with the Geist font self-hosted in `app/fonts` (SIL OFL) so builds and pages need no Google Fonts request
 
-## Demo account
+## Demo accounts
 
-- **Email:** `demo@peoplemaps.app`
-- **Password:** `demo123`
+One click each on **/login** (demo mode), so every side of the app can be tried:
+
+| Role | Email | Password | What it can do |
+| --- | --- | --- | --- |
+| Owner | `demo@peoplemaps.app` | `demo123` | runs Copenhagen Groceries: every admin view, settings and team |
+| Moderator | `moderator@peoplemaps.app` | `moderator123` | moderator on the groceries, reviewer on the coffee map: approves, edits and hides spots, but no settings or team |
+| Viewer | `viewer@peoplemaps.app` | `viewer123` | reads the groceries and the street food map and changes nothing (exports need the backend) |
+| Admin | `admin@peoplemaps.app` | `admin123` | runs every seeded map, its owner's included |
 
 ## Getting started
 
@@ -95,6 +102,10 @@ browser (Playwright, `e2e/`), from both sides:
   file, banning and unbanning a user, the per-map display options showing up
   on the map, the free plan's quota and the demo's create-map error, and the
   zones, routes and contributors views
+- `roles.spec.ts` — the demo's four accounts, one click each on the login
+  page: the owner's own map with every view, a viewer who reads the lists and
+  changes nothing, a moderator who hides and restores a spot but has no
+  settings, and the admin who opens any map's settings
 - `demo.spec.ts`, `spot.spec.ts`, `shape.spec.ts` — the home listing and the
   demo notifications, a spot deep link with a review and its Escape handling,
   and a zone renamed from the Layers list
@@ -121,9 +132,10 @@ clustering on, so a filled map reads at once.
 Demo mode needs no credentials: the seeded maps, spots, zones and routes live in
 `localStorage`, and the Map Admin panel moderates them there (creating new map
 documents needs the Sanity backend), and "Import GeoJSON" adds shapes to a map
-there too. The demo account runs on the free plan (one of its two public maps,
+there too. The owner account runs on the free plan (one of its two public maps,
 no private map yet) and starts with two notifications, one of them unread, so the
-bell has something to show.
+bell has something to show; the moderator, viewer and admin accounts share the
+seeded maps with the ranks listed above.
 
 ## Project structure
 

@@ -18,6 +18,19 @@ export async function signIn(page: Page): Promise<void> {
   await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
 }
 
+// The demo's seeded accounts, one click each on /login (lib/auth-data.ts):
+// the owner of the seeded maps, a moderator, a viewer and the global admin.
+export type DemoRole = "Owner" | "Moderator" | "Viewer" | "Admin";
+
+export async function signInAsRole(
+  page: Page,
+  role: DemoRole
+): Promise<void> {
+  await page.goto("/login");
+  await page.getByRole("button", { name: `Sign in as the ${role}` }).click();
+  await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
+}
+
 // Signs a brand-new account up: the demo store keeps its users in
 // localStorage, so a fresh email starts with nothing of its own.
 export async function signUp(

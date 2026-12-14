@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/AuthContext";
+import { DEMO_ACCOUNTS } from "@/lib/auth-data";
 import { PageMeta } from "@/components/PageMeta";
 import { AuthShell } from "@/components/AuthShell";
 import { IconGoogle } from "@/components/icons";
@@ -29,6 +30,18 @@ export default function LoginPage() {
     } else if (!usingSupabase) {
       router.push("/");
     }
+  };
+
+  // The demo's four accounts each sign in with one click, so the owner, a
+  // moderator, a viewer and the admin can be tried without typing.
+  const quickLogin = (accountEmail: string, accountPassword: string) => {
+    setError("");
+    const res = login(accountEmail, accountPassword);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    if (!usingSupabase) router.push("/");
   };
 
   return (
@@ -91,6 +104,35 @@ export default function LoginPage() {
         >
           Don&apos;t have an account yet? Sign up!
         </Button>
+
+        {!usingSupabase && (
+          <div className="demo-accounts">
+            <span className="demo-accounts-title">Demo accounts</span>
+            <p className="demo-accounts-hint">
+              One click each, to see what every side can do.
+            </p>
+            <div className="demo-account-list">
+              {DEMO_ACCOUNTS.map((account) => (
+                <button
+                  key={account.email}
+                  type="button"
+                  className="demo-account"
+                  aria-label={`Sign in as the ${account.role}`}
+                  onClick={() => quickLogin(account.email, account.password)}
+                >
+                  <span className="demo-account-role">{account.role}</span>
+                  <span className="demo-account-text">
+                    <span className="demo-account-email">{account.email}</span>
+                    <span className="demo-account-note">{account.hint}</span>
+                  </span>
+                  <span className="demo-account-go" aria-hidden="true">
+                    →
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </AuthShell>
     </>
   );

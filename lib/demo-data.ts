@@ -31,6 +31,17 @@ export const DEMO_MAP_IDS = {
   latenight: "demo-late-night",
 } as const;
 
+// The demo's other people and what each may do on the seeded maps: the owner
+// of a map is its `ownerId`, the admin runs every map, the moderator keeps
+// the groceries tidy and the viewer only reads (see lib/auth-data.ts).
+export const DEMO_ADMIN_USER_ID = "7";
+export type DemoMapRole = "moderator" | "reviewer" | "viewer";
+export const DEMO_MAP_ROLES: Record<string, Record<string, DemoMapRole>> = {
+  [DEMO_MAP_IDS.groceries]: { "5": "moderator", "6": "viewer" },
+  [DEMO_MAP_IDS.coffee]: { "5": "reviewer" },
+  [DEMO_MAP_IDS.streetfood]: { "6": "viewer" },
+};
+
 export const DEMO_DEFAULT_ACCENT = "#61C67A";
 export const DEMO_DEFAULT_MARKER = "📍";
 export const DEMO_DEFAULT_MARKER_COLOR = "#E8796F";

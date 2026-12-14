@@ -1,7 +1,12 @@
 /* --- PeopleMaps styles: admin (extracted from app/globals.css) --- */
 /* ---------- Admin panel ---------- */
 .admin-shell {
+  /* `margin: 0 auto` stops the panel stretching inside the dashboard's
+     column, so its width is set here: the fit-content width went as wide as
+     the contributors table, which pushed the whole page sideways on a phone. */
+  width: 100%;
   max-width: 860px;
+  min-width: 0;
   margin: 0 auto;
   padding: 32px 20px 80px;
 }
@@ -266,6 +271,43 @@
 .pm-marker-wrap.selected .pm-marker {
   border-color: var(--green-dark);
   box-shadow: 0 0 0 4px rgba(97, 198, 122, 0.4), 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+
+/* A phone shows the admin views on one scrolling line and the permalink on
+   its own row, so neither wraps into a ragged block or truncates the link. */
+@media (max-width: 640px) {
+  .admin-views {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 92%, transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 92%, transparent);
+  }
+
+  /* Each view keeps its label on one line; the row scrolls instead. */
+  .admin-views > button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .admin-views::-webkit-scrollbar {
+    display: none;
+  }
+
+  .admin-permalink code {
+    flex: 1 1 100%;
+    order: -1;
+    font-size: 12px;
+  }
+
+  /* The code itself says what the row is; the label only crowds it. */
+  .admin-permalink-label {
+    display: none;
+  }
+
+  .admin-permalink button {
+    flex: 1 1 auto;
+  }
 }
 
 /* Marker picker */

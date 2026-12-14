@@ -4,6 +4,8 @@
 // seeded from lib/demo-data.ts on first use, then persisted to localStorage.
 
 import {
+  DEMO_ADMIN_USER_ID,
+  DEMO_MAP_ROLES,
   DEMO_MAPS,
   DEMO_SPOTS,
   DEMO_REVIEWS,
@@ -14,6 +16,7 @@ import {
   DEMO_NOTIFICATIONS,
 } from "./demo-data";
 import { getUser } from "./auth-store";
+import { ROLE_CAPABILITIES } from "./roles";
 import type {
   Spot,
   Zone,
@@ -29,7 +32,7 @@ import type {
   NotificationEntry,
   ModerationStatus,
 } from "./types";
-import type { MapData, MapDataOptions } from "./api-client";
+import type { AdminMapsResponse, MapData, MapDataOptions } from "./api-client";
 
 const LS = {
   spots: "peoplemaps_demo_spots",
@@ -799,36 +802,37 @@ export async function demoFetchProfile(): Promise<ProfileData> {
 // localStorage collections the map uses. Map documents live in DEMO_MAPS, so the
 // per-map settings edits apply for the session only.
 
-export async function demoFetchAdminMaps(): Promise<{
-  maps: (MapDocument & {
-    spotTotal: number;
-    spotPending: number;
-    spotHidden: number;
-    role?: "owner";
-  })[];
-  owned: (MapDocument & {
-    spotTotal: number;
-    spotPending: number;
-    spotHidden: number;
-    role?: "owner";
-  })[];
-  isAdmin: boolean;
-}> {
+export async function demoFetchAdminMaps(): Promise<AdminMapsResponse> {
   const userId = currentUserId();
+  // The demo's people have seeded standings: the owner of a map is its
+  // `ownerId`, the admin runs every map, and a team member holds their role
+  // here (lib/demo-data.ts), so the admin views gate the same way as the API.
+  const isAdmin = userId === DEMO_ADMIN_USER_ID;
   const entries = DEMO_MAPS.map((m) => {
     const list = spots().filter((s) => s.mapId === m._id);
+    const role: "owner" | "moderator" | "reviewer" | "viewer" | undefined =
+      m.ownerId && m.ownerId === userId
+        ? "owner"
+        : (userId && DEMO_MAP_ROLES[m._id]?.[userId]) || undefined;
+    const caps =
+      role && role !== "owner" && !isAdmin
+        ? [...ROLE_CAPABILITIES[role]]
+        : undefined;
     return {
       ...m,
       spotTotal: list.length,
       spotPending: list.filter((s) => s.moderation === "pending").length,
       spotHidden: list.filter((s) => s.hidden === true).length,
-      ...(m.ownerId && m.ownerId === userId ? { role: "owner" as const } : {}),
+      ...(role ? { role } : {}),
+      ...(caps ? { caps } : {}),
     };
   });
+  // A team member sees the maps they hold a role on; the admin sees them all.
+  const visible = isAdmin ? entries : entries.filter((m) => m.role);
   return {
-    maps: entries,
-    owned: entries.filter((m) => m.role === "owner"),
-    isAdmin: false,
+    maps: visible,
+    owned: visible.filter((m) => m.role === "owner"),
+    isAdmin,
   };
 }
 

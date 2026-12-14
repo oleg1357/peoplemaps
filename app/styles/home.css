@@ -266,7 +266,9 @@
 
 .home-map-card-desc {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  /* Three lines show the whole point of most descriptions; a two-line clamp
+     cut them mid-sentence. */
+  -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
   margin: 0;

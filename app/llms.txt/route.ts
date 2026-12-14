@@ -28,6 +28,7 @@ ${SITE_NAME} is a collaborative, community-managed map of local places. Anyone c
 - A free account can own 2 public maps and 1 private map; Pro lifts both limits.
 - Users can create accounts to save favourites, watch spots and contribute.
 - Map owners and moderators moderate their content: approve, reject, hide or destroy spots, zones and routes. There are also report and ban systems and an activity log.
+- A map's team holds a role: the owner manages the map itself (settings, team, deletion), moderators control its content, reviewers approve and reject spots, and viewers read and export it. Each person sees only the maps they hold a role on, with their role beside the map's name.
 - ${SITE_NAME} is open to contributions and lets map owners moderate their content.
 
 ## Suggestions

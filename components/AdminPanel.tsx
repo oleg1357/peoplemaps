@@ -1030,7 +1030,7 @@ export function AdminPanel({
         {createdMap && (
           <div className="flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm shadow-sm">
             <IconLink size={16} />
-            <code className="truncate">{permalink(createdMap)}</code>
+            <code className="min-w-0 flex-1 truncate">{permalink(createdMap)}</code>
             <Button
               type="button"
               size="sm"
@@ -1108,7 +1108,7 @@ export function AdminPanel({
 
             {activeMap && (
               <>
-                <div className="mb-4 flex flex-wrap gap-1 border-b">
+                <div className="admin-views mb-4 flex flex-wrap gap-1 border-b">
                   <button
                     type="button"
                     className={`-mb-px border-b-2 px-2.5 py-1.5 text-sm font-semibold transition-colors ${
@@ -1212,9 +1212,9 @@ export function AdminPanel({
 
                 {view === "spots" && (
                   <>
-                    <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm shadow-sm">
-                      <span className="text-muted-foreground">Permalink:</span>
-                      <code className="truncate">{permalink(activeMap)}</code>
+                    <div className="admin-permalink flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm shadow-sm">
+                      <span className="admin-permalink-label text-muted-foreground">Permalink:</span>
+                      <code className="min-w-0 flex-1 truncate">{permalink(activeMap)}</code>
                       <Button
                         type="button"
                         size="sm"
@@ -1224,7 +1224,9 @@ export function AdminPanel({
                       >
                         {copied ? "Copied!" : "Copy"}
                       </Button>
-                      {canExport && (
+                      {/* Importing writes spots, so it needs moderation; a
+                          viewer only reads and exports. */}
+                      {canModerate && (
                         <>
                           <input
                             ref={importInput}
