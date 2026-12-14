@@ -917,7 +917,7 @@
   left: 16px;
   z-index: 1000;
   width: min(372px, calc(100vw - 32px));
-  max-height: calc(100vh - var(--header-h) - 220px);
+  max-height: calc(100vh - var(--header-h) - 204px);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -992,6 +992,141 @@
   font-weight: 700;
   letter-spacing: -0.01em;
   margin: 0;
+}
+
+/* ---------- The universal spot builder ----------
+   One form for every kind of place: a row of presets (a café, a bakery, a
+   park) paints the pin and starts the tags, and the same fields serve the
+   map's add flow and a contributor editing their own spot. */
+.spot-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.spot-builder-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.spot-builder-head strong {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.spot-builder-coords {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* On the map the kinds of place stay on one scrolling line, so the form
+   keeps the save button in view; in the spot's panel they wrap instead. */
+.spot-builder-presets {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 5px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 92%, transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 92%, transparent);
+}
+
+.spot-builder-presets::-webkit-scrollbar {
+  display: none;
+}
+
+.spot-builder-inline .spot-builder-presets {
+  flex-wrap: wrap;
+  overflow: visible;
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+
+/* The fields scroll inside the card while the presets and the save button
+   stay in place, so the button is always reachable. */
+.spot-builder-fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 9px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 2px;
+}
+
+/* In the spot's panel the panel itself scrolls, so nothing is nested. */
+.spot-builder-inline .spot-builder-fields {
+  overflow: visible;
+}
+
+/* In the panel the presets wrap, so they are a size smaller: the whole row
+   fits in fewer lines above the fields. */
+.spot-builder-inline .spot-preset {
+  padding: 2px 7px;
+  font-size: 11.5px;
+}
+
+.spot-builder-inline .spot-preset span {
+  font-size: 12px;
+}
+
+/* The pin catalog is long: two rows stay in the builder and the rest scroll
+   (the admin's picker keeps its own layout elsewhere). */
+.spot-builder .marker-picker-inline {
+  flex: 0 0 auto;
+  max-height: 68px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.spot-preset {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: color var(--dur) var(--ease), border-color var(--dur) var(--ease),
+    background var(--dur) var(--ease);
+}
+
+.spot-preset:hover {
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+.spot-preset.active {
+  color: #fff;
+  background: #247542;
+  border-color: #247542;
+  font-weight: 600;
+}
+
+.spot-preset span {
+  font-size: 13px;
+  line-height: 1;
+}
+
+/* In the spot's own panel the builder is a block in the panel's column, not
+   the floating card the map's add flow uses. */
+.spot-builder-inline {
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
 /* Crosshair cursor + subtle tint while actively drawing a zone/route. */

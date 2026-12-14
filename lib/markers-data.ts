@@ -24,6 +24,10 @@ export const MARKER_PRESETS: MarkerPreset[] = [
   { id: "book", emoji: "\uD83D\uDCDA", label: "Books", color: "#34495E" },
   { id: "stay", emoji: "\uD83D\uDECF\uFE0F", label: "Stay", color: "#6C3483" },
   { id: "health", emoji: "\uD83D\uDC8A", label: "Health", color: "#148F77" },
+  { id: "bar", emoji: "\uD83C\uDF78", label: "Bar", color: "#B04A8A" },
+  { id: "bakery", emoji: "\uD83E\uDD50", label: "Bakery", color: "#D08A3B" },
+  { id: "market", emoji: "\uD83E\uDDFA", label: "Market", color: "#3B9E8A" },
+  { id: "museum", emoji: "\uD83C\uDFDB\uFE0F", label: "Museum", color: "#6C7A89" },
   { id: "info", emoji: "\u2139\uFE0F", label: "Info", color: "#2471A3" },
 ];
 

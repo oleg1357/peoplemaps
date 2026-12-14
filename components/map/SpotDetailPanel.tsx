@@ -2,7 +2,6 @@
 
 import type { Spot, SpotStatus, Review, ReviewComment, SpotPhoto, SpotPhotoMeta } from "@/lib/types";
 import { backendLive } from "@/lib/api-client";
-import { MARKER_PRESETS, getMarkerColor } from "@/lib/markers";
 import { reportSpot } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +10,8 @@ import { selectInputCls } from "@/lib/utils";
 import { cn } from "cn";
 import { useRef } from "react";
 import { useDialogA11y } from "@/lib/useDialogA11y";
+import { SpotBuilder } from "./SpotBuilder";
+import type { SpotDraft } from "@/lib/spot-presets";
 
 export interface SpotDetailBundle {
   reviews: Array<Review & { author: string; comments: Array<ReviewComment & { author: string }> }>;
@@ -43,26 +44,9 @@ interface SpotDetailPanelProps {
   setEditingSpot: (v: boolean) => void;
   startEditSpot: (spot: Spot) => void;
   handleSaveOwnSpot: (e: React.FormEvent) => void;
-  editName: string;
-  setEditName: (v: string) => void;
-  editStreet: string;
-  setEditStreet: (v: string) => void;
-  editCity: string;
-  setEditCity: (v: string) => void;
-  editZip: number;
-  setEditZip: (v: number) => void;
-  editMarker: string | null;
-  setEditMarker: (v: string | null) => void;
-  editMarkerColor: string | null;
-  setEditMarkerColor: (v: string | null) => void;
-  editPriceLevel: number | null;
-  setEditPriceLevel: (v: number | null) => void;
-  editHoursNote: string;
-  setEditHoursNote: (v: string) => void;
-  editTagsText: string;
-  setEditTagsText: (v: string) => void;
-  editTip: string;
-  setEditTip: (v: string) => void;
+  // The author's edit, in the same builder the map's add flow uses.
+  editDraft: SpotDraft;
+  setEditDraft: (draft: SpotDraft) => void;
   editSpotError: string;
   editing: EditState | null;
   setEditing: (v: EditState | null) => void;
@@ -111,26 +95,8 @@ export function SpotDetailPanel({
   setEditingSpot,
   startEditSpot,
   handleSaveOwnSpot,
-  editName,
-  setEditName,
-  editStreet,
-  setEditStreet,
-  editCity,
-  setEditCity,
-  editZip,
-  setEditZip,
-  editMarker,
-  setEditMarker,
-  editMarkerColor,
-  setEditMarkerColor,
-  editPriceLevel,
-  setEditPriceLevel,
-  editHoursNote,
-  setEditHoursNote,
-  editTagsText,
-  setEditTagsText,
-  editTip,
-  setEditTip,
+  editDraft,
+  setEditDraft,
   editSpotError,
   editing,
   setEditing,
@@ -336,66 +302,17 @@ export function SpotDetailPanel({
 
       <div id="details-content" className="overflow-y-auto p-5">
         {editingSpot ? (
-          <form
+          <SpotBuilder
+            mode="edit"
+            draft={editDraft}
+            onChange={setEditDraft}
+            activeMap={null}
+            coords={[selected.lat, selected.lng]}
+            error={editSpotError}
+            submitLabel="Save changes"
             onSubmit={handleSaveOwnSpot}
-            className="flex w-auto flex-col gap-2.5 border border-border bg-surface p-4 text-ink shadow-(--shadow-lg)"
-          >
-            <strong className="text-[15px] font-bold">Edit spot</strong>
-            <Input value={editName} onChange={(e) => setEditName(e.target.value)} placeholder="Spot name" />
-            <Input value={editStreet} onChange={(e) => setEditStreet(e.target.value)} placeholder="Street" />
-            <Input value={editCity} onChange={(e) => setEditCity(e.target.value)} placeholder="City" />
-            <Input
-              value={editZip}
-              type="number"
-              onChange={(e) => setEditZip(Number(e.target.value))}
-              placeholder="Zip"
-            />
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <select
-                value={editPriceLevel === null ? "" : editPriceLevel}
-                onChange={(e) => setEditPriceLevel(e.target.value ? Number(e.target.value) : null)}
-                title="Price level"
-                className={selectInputCls}
-              >
-                <option value="">Price (optional)</option>
-                <option value="0">$ — cheap</option>
-                <option value="1">$$ — moderate</option>
-                <option value="2">$$$ — upscale</option>
-                <option value="3">$$$$ — premium</option>
-              </select>
-              <Input value={editHoursNote} onChange={(e) => setEditHoursNote(e.target.value)} placeholder="Hours (e.g. Mon–Fri 08:00–18:00)" />
-              <Input value={editTagsText} onChange={(e) => setEditTagsText(e.target.value)} placeholder="Tags (comma separated)" />
-              <Textarea value={editTip} onChange={(e) => setEditTip(e.target.value)} rows={2} placeholder="Insider tip (e.g. best time to visit)" className="col-span-2" />
-            </div>
-            <div className="marker-picker-inline">
-              {MARKER_PRESETS.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  title={m.label}
-                  className={`marker-opt ${m.emoji === (editMarker ?? selected.marker) ? "active" : ""}`}
-                  onClick={() => {
-                    setEditMarker(m.emoji);
-                    setEditMarkerColor(m.color);
-                  }}
-                >
-                  {m.emoji}
-                </button>
-              ))}
-              <input
-                type="color"
-                value={getMarkerColor(editMarkerColor ?? selected.markerColor ?? "")}
-                onChange={(e) => setEditMarkerColor(e.target.value)}
-                title="Custom color"
-              />
-            </div>
-            {editSpotError && <span className="text-[13px] text-destructive">{editSpotError}</span>}
-            <div className="flex items-center gap-2">
-              <Button type="submit" disabled={!editName.trim()}>
-                Save changes
-              </Button>
-            </div>
-          </form>
+            onCancel={() => setEditingSpot(false)}
+          />
         ) : !editing ? (
           <>
             {allowReviews === false ? (

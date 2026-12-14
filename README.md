@@ -22,6 +22,7 @@ Both modes share the same UI components; the `backendLive` flag in `lib/api-clie
 
 - Interactive map of spots (Leaflet / react-leaflet) with ratings, reviews, status (open / closed / unknown) and rich detail fields — price level, opening hours, tags and insider tips
 - Add new spots, search by name/city/street/tags, and pick a marker icon and colour
+- A universal spot builder: the same form adds a spot on the map and edits one its author owns, with a row of presets (café, restaurant, bakery, bar, groceries, market, park, sightseeing, street art, drinking water, shop, stay, health, sport, music, hidden gem) that paint the pin and start the tags and hours, plus every field a map can require — name, street, city, ZIP, price level, hours, tags (with the map's suggestions), insider tip and the pin's emoji/colour
 - Community tools: rate and review, comment on reviews, upload photos, and vote on "helpful" reviews
 - Collaborative maps with zones (polygons _and_ circles by centre + radius) and routes (polylines with direction arrows) drawn on the map
 - Shape tools: click-to-snap to spots and existing corners, self-crossing outlines rejected, dense outlines simplified, duplicate clicks dropped, and route/shape sizes (area, radius, length) in every tooltip
@@ -75,7 +76,8 @@ Open http://localhost:3000. All data is seeded into `localStorage` in demo mode.
 polygon/circle, zone aggregation, area/length, self-intersection, snapping,
 simplification), the colour ramps/legend, the role capabilities, the marker
 catalog, the GeoJSON import, the road routing (URL, response parsing, time)
-and the plan's map-quota messages. `npm run test:e2e` drives the demo in a
+the plan's map-quota messages and the spot builder's presets (their pins, the
+tags they start, the hours they fill and the cap on tags). `npm run test:e2e` drives the demo in a
 browser (Playwright, `e2e/`), from both sides:
 
 - `visitor.spec.ts` — the plain visitor: the home page's category filter, a
@@ -84,7 +86,8 @@ browser (Playwright, `e2e/`), from both sides:
   404, a wrong password, the protected pages, and a new account signing up
   and out
 - `member.spec.ts` — a signed-in contributor: adding a spot and finding it in
-  "my activity", reporting another person's spot and the owner resolving it,
+  "my activity", picking a preset in the builder and rewriting the spot in the
+  same builder, reporting another person's spot and the owner resolving it,
   keeping a spot's status up to date (and after a reload), and a zone opened
   from the Layers list
 - `admin.spec.ts` — the map's owner: the Map admin tab and its tools, hiding,

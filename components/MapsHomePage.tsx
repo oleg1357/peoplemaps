@@ -60,6 +60,13 @@ import {
 } from "@/lib/api-client";
 import type { SpotPhoto } from "@/lib/types";
 import type { MapData } from "@/lib/api-client";
+import {
+  EMPTY_SPOT_DRAFT,
+  draftFromSpot,
+  spotDraftTags,
+  spotDraftZip,
+  type SpotDraft,
+} from "@/lib/spot-presets";
 
 const CENTER: [number, number] = [55.6761, 12.5683];
 const ZOOM = 12;
@@ -98,7 +105,7 @@ import { Legend } from "./map/Legend";
 import { MeasureCard } from "./map/MeasureCard";
 import { LayerPanel } from "./map/LayerPanel";
 import { HeatOverlay } from "./map/HeatOverlay";
-import { AddSpotForm } from "./map/AddSpotForm";
+import { SpotBuilder } from "./map/SpotBuilder";
 import { DrawForm, type DrawKind } from "./map/DrawForm";
 import { ShapePanel } from "./map/ShapePanel";
 import { DirectionsCard } from "./map/DirectionsCard";
@@ -472,15 +479,9 @@ export function MapsHomePage({
   } | null>(null);
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState<[number, number] | null>(null);
-  const [newName, setNewName] = useState("");
-  const [newStreet, setNewStreet] = useState("");
-  const [newCity, setNewCity] = useState("");
-  const [newMarker, setNewMarker] = useState<string | null>(null);
-  const [newMarkerColor, setNewMarkerColor] = useState<string | null>(null);
-  const [newPriceLevel, setNewPriceLevel] = useState<number | null>(null);
-  const [newHoursNote, setNewHoursNote] = useState("");
-  const [newTagsText, setNewTagsText] = useState("");
-  const [newTip, setNewTip] = useState("");
+  // One draft for the universal spot builder (the same in the add form and
+  // the author's edit form), so every field starts from one place.
+  const [newSpot, setNewSpot] = useState<SpotDraft>(EMPTY_SPOT_DRAFT);
   const [addError, setAddError] = useState("");
   const [submitMsg, setSubmitMsg] = useState<string | null>(null);
   // Zone/route drawing state.
@@ -648,9 +649,9 @@ export function MapsHomePage({
   }, [activeMap?._id, activeMap?.zoomToUser]);
 
   const pickMarkerEmoji =
-    newMarker ?? activeMap?.defaultMarker ?? DEFAULT_MARKER.emoji;
+    newSpot.marker ?? activeMap?.defaultMarker ?? DEFAULT_MARKER.emoji;
   const pickMarkerColor =
-    newMarkerColor ??
+    newSpot.markerColor ??
     resolveMarker(activeMap?.defaultMarker).color ??
     activeMap?.defaultMarkerColor ??
     DEFAULT_MARKER.color;
@@ -691,14 +692,14 @@ export function MapsHomePage({
   // Duplicate guard: when the map disallows duplicates, warn as soon as the
   // typed name matches an existing spot on the map.
   const duplicateWarning = useMemo(() => {
-    if (activeMap?.allowDuplicateSpots !== false || !newName.trim()) return null;
+    if (activeMap?.allowDuplicateSpots !== false || !newSpot.name.trim()) return null;
     const match = spots.find(
-      (s) => s.name.trim().toLowerCase() === newName.trim().toLowerCase()
+      (s) => s.name.trim().toLowerCase() === newSpot.name.trim().toLowerCase()
     );
     return match
       ? `A spot named “${match.name}” already exists on this map.`
       : null;
-  }, [activeMap?.allowDuplicateSpots, newName, spots]);
+  }, [activeMap?.allowDuplicateSpots, newSpot.name, spots]);
 
   // Search/filter derived views. A spot matches when the query is a
   // case-insensitive substring of its name, city, street or tags.
@@ -1206,18 +1207,9 @@ export function MapsHomePage({
 
   const [editing, setEditing] = useState<{ id: string; review: string; score: number } | null>(null);
 
-  // Author edit of their own spot (name/address/marker/color).
+  // Author edit of their own spot: the same builder, opened on its fields.
   const [editingSpot, setEditingSpot] = useState(false);
-  const [editName, setEditName] = useState("");
-  const [editStreet, setEditStreet] = useState("");
-  const [editCity, setEditCity] = useState("");
-  const [editZip, setEditZip] = useState(0);
-  const [editMarker, setEditMarker] = useState<string | null>(null);
-  const [editMarkerColor, setEditMarkerColor] = useState<string | null>(null);
-  const [editPriceLevel, setEditPriceLevel] = useState<number | null>(null);
-  const [editHoursNote, setEditHoursNote] = useState("");
-  const [editTagsText, setEditTagsText] = useState("");
-  const [editTip, setEditTip] = useState("");
+  const [editDraft, setEditDraft] = useState<SpotDraft>(EMPTY_SPOT_DRAFT);
   const [editSpotError, setEditSpotError] = useState("");
 
   // Report a spot for moderator review.
@@ -1235,16 +1227,7 @@ export function MapsHomePage({
   };
 
   const startEditSpot = (spot: Spot) => {
-    setEditName(spot.name);
-    setEditStreet(spot.street ?? "");
-    setEditCity(spot.city ?? "");
-    setEditZip(spot.zip ? Number(spot.zip) : 0);
-    setEditMarker(spot.marker ?? null);
-    setEditMarkerColor(spot.markerColor ?? null);
-    setEditPriceLevel(spot.priceLevel ?? null);
-    setEditHoursNote(spot.hoursNote ?? "");
-    setEditTagsText((spot.tags ?? []).join(", "));
-    setEditTip(spot.tip ?? "");
+    setEditDraft(draftFromSpot(spot));
     setEditSpotError("");
     setEditingSpot(true);
   };
@@ -1254,16 +1237,16 @@ export function MapsHomePage({
     if (!selected?._id) return;
     setEditSpotError("");
     const updated = await updateOwnSpot(selected._id, {
-      name: editName.trim(),
-      street: editStreet.trim(),
-      city: editCity.trim(),
-      zip: editZip,
-      marker: editMarker,
-      markerColor: editMarkerColor,
-      priceLevel: editPriceLevel,
-      hoursNote: editHoursNote.trim(),
-      tags: editTagsText.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 8),
-      tip: editTip.trim(),
+      name: editDraft.name.trim(),
+      street: editDraft.street.trim(),
+      city: editDraft.city.trim(),
+      zip: spotDraftZip(editDraft),
+      marker: editDraft.marker,
+      markerColor: editDraft.markerColor,
+      priceLevel: editDraft.priceLevel,
+      hoursNote: editDraft.hoursNote.trim(),
+      tags: spotDraftTags(editDraft),
+      tip: editDraft.tip.trim(),
     });
     if (!updated) {
       setEditSpotError("Could not save your changes.");
@@ -1916,7 +1899,7 @@ export function MapsHomePage({
   const handleAddSpot = async (ev: React.FormEvent) => {
     ev.preventDefault();
     setAddError("");
-    if (!activeMap || !draft || !newName.trim()) return;
+    if (!activeMap || !draft || !newSpot.name.trim()) return;
     if (!canContribute) {
       setAddError("You must be signed in to add a spot.");
       return;
@@ -1929,12 +1912,12 @@ export function MapsHomePage({
     const reqFields = activeMap.requireSpotFields ?? [];
     const missing = reqFields.filter((f) => {
       switch (f) {
-        case "street": return !newStreet.trim();
-        case "city": return !newCity.trim();
-        case "priceLevel": return newPriceLevel === null;
-        case "hoursNote": return !newHoursNote.trim();
-        case "tags": return !newTagsText.trim();
-        case "tip": return !newTip.trim();
+        case "street": return !newSpot.street.trim();
+        case "city": return !newSpot.city.trim();
+        case "priceLevel": return newSpot.priceLevel === null;
+        case "hoursNote": return !newSpot.hoursNote.trim();
+        case "tags": return spotDraftTags(newSpot).length === 0;
+        case "tip": return !newSpot.tip.trim();
         default: return false;
       }
     });
@@ -1949,28 +1932,22 @@ export function MapsHomePage({
     try {
       const spot = await addSpot({
         mapId: activeMap._id,
-        name: newName.trim(),
-        street: newStreet.trim(),
-        city: newCity.trim(),
-        zip: 0,
+        name: newSpot.name.trim(),
+        street: newSpot.street.trim(),
+        city: newSpot.city.trim(),
+        zip: spotDraftZip(newSpot),
         lat: draft[0],
         lng: draft[1],
         createdBy: userId,
         marker: pickMarkerEmoji,
         markerColor: pickMarkerColor,
-        priceLevel: newPriceLevel,
-        hoursNote: newHoursNote.trim(),
-        tags: newTagsText.split(",").map((t) => t.trim()).filter(Boolean).slice(0, 8),
-        tip: newTip.trim(),
+        priceLevel: newSpot.priceLevel,
+        hoursNote: newSpot.hoursNote.trim(),
+        tags: spotDraftTags(newSpot),
+        tip: newSpot.tip.trim(),
         status: activeMap.defaultSpotStatus ?? "unknown",
       });
-      setNewName("");
-      setNewStreet("");
-      setNewCity("");
-      setNewPriceLevel(null);
-      setNewHoursNote("");
-      setNewTagsText("");
-      setNewTip("");
+      setNewSpot(EMPTY_SPOT_DRAFT);
       setAdding(false);
       setDraft(null);
       if (spot) {
@@ -2417,26 +2394,8 @@ export function MapsHomePage({
           setEditingSpot={setEditingSpot}
           startEditSpot={startEditSpot}
           handleSaveOwnSpot={handleSaveOwnSpot}
-          editName={editName}
-          setEditName={setEditName}
-          editStreet={editStreet}
-          setEditStreet={setEditStreet}
-          editCity={editCity}
-          setEditCity={setEditCity}
-          editZip={editZip}
-          setEditZip={setEditZip}
-          editMarker={editMarker}
-          setEditMarker={setEditMarker}
-          editMarkerColor={editMarkerColor}
-          setEditMarkerColor={setEditMarkerColor}
-          editPriceLevel={editPriceLevel}
-          setEditPriceLevel={setEditPriceLevel}
-          editHoursNote={editHoursNote}
-          setEditHoursNote={setEditHoursNote}
-          editTagsText={editTagsText}
-          setEditTagsText={setEditTagsText}
-          editTip={editTip}
-          setEditTip={setEditTip}
+          editDraft={editDraft}
+          setEditDraft={setEditDraft}
           editSpotError={editSpotError}
           editing={editing}
           setEditing={setEditing}
@@ -3008,34 +2967,21 @@ export function MapsHomePage({
       )}
 
       {adding && (
-        <AddSpotForm
-          newName={newName}
-          setNewName={setNewName}
-          newStreet={newStreet}
-          setNewStreet={setNewStreet}
-          newCity={newCity}
-          setNewCity={setNewCity}
-          pickMarkerEmoji={pickMarkerEmoji}
-          pickMarkerColor={pickMarkerColor}
-          setNewMarker={setNewMarker}
-          setNewMarkerColor={setNewMarkerColor}
-          setPriceLevel={setNewPriceLevel}
-          setHoursNote={setNewHoursNote}
-          setTagsText={setNewTagsText}
-          setTip={setNewTip}
-          suggestedTags={activeMap?.suggestedTags ?? ""}
-          requireSpotFields={activeMap?.requireSpotFields ?? []}
-          duplicateWarning={duplicateWarning}
+        <SpotBuilder
+          mode="add"
+          draft={newSpot}
+          onChange={setNewSpot}
           activeMap={activeMap}
+          coords={draft}
+          requireFields={activeMap?.requireSpotFields ?? []}
+          duplicateWarning={duplicateWarning}
+          error={addError}
           onSubmit={handleAddSpot}
           onCancel={() => {
             setAdding(false);
             setDraft(null);
             setAddError("");
           }}
-          onTagSuggestion={(tag) =>
-            setNewTagsText((prev) => (prev ? `${prev.replace(/,\s*$/, "")}, ` : "") + tag)
-          }
         />
       )}
 

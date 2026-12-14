@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { addSpot, openMap, openMapAdmin, openSpot, signIn } from "./helpers";
+import {
+  GROCERIES_MAP,
+  addSpot,
+  openMap,
+  openMapAdmin,
+  openSpot,
+  placeSpot,
+  signIn,
+} from "./helpers";
 
 // A signed-in contributor: the demo account runs the seeded maps, so it can
 // add, review and report like any member while its own contributions show up
@@ -96,4 +104,44 @@ test("a contributor opens a spot from the map's layers and routes", async ({
 
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
+});
+
+test("a contributor picks a preset, then rewrites their spot in the same builder", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto(`/map?map=${GROCERIES_MAP}&add=1`);
+  await expect(
+    page.getByRole("button", { name: "Cancel adding a spot" })
+  ).toBeVisible();
+  await placeSpot(page);
+
+  // A preset paints the pin and starts the tags and hours.
+  const bakery = page.getByRole("button", { name: "Bakery", exact: true });
+  await bakery.click();
+  await expect(bakery).toHaveAttribute("aria-pressed", "true");
+  const builder = page.locator(".map-form-card");
+  await expect(builder.getByPlaceholder(/^Tags/)).toHaveValue("bakery, pastry");
+  await expect(builder.getByPlaceholder(/^Hours/)).toHaveValue("Until sold out");
+
+  // The typed fields stay as they were when the preset was picked.
+  const name = `E2E Bakery ${Date.now()}`;
+  await builder.getByPlaceholder("Spot name").fill(name);
+  await builder.getByPlaceholder(/^Street/).fill("E2E Testgade 3");
+  await builder.getByPlaceholder(/^City/).fill("Copenhagen");
+  await builder.getByRole("button", { name: "Save spot" }).click();
+
+  const panel = page.locator("#details");
+  await expect(panel.getByRole("heading", { level: 2, name })).toBeVisible();
+
+  // The author's edit is the same builder, opened on the spot's fields.
+  await panel.getByRole("button", { name: "Edit spot" }).click();
+  const edit = panel.locator(".spot-builder");
+  await expect(edit.getByPlaceholder("Spot name")).toHaveValue(name);
+  await expect(edit.getByPlaceholder(/^Tags/)).toHaveValue("bakery, pastry");
+  await edit.getByPlaceholder("Spot name").fill(`${name} rewritten`);
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(
+    panel.getByRole("heading", { level: 2, name: `${name} rewritten` })
+  ).toBeVisible();
 });
