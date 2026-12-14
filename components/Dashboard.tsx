@@ -57,8 +57,8 @@ export default function Dashboard({ initialMapId }: { initialMapId?: string | nu
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <Avatar className="size-14 bg-gradient-to-br from-sky-500 to-violet-500 text-xl font-bold text-white">
-              <AvatarFallback className="bg-transparent text-xl font-bold text-white">
+            <Avatar className="size-14 border border-border bg-chip text-xl font-bold text-green-text">
+              <AvatarFallback className="bg-transparent text-xl font-bold text-green-text">
                 {initials}
               </AvatarFallback>
             </Avatar>

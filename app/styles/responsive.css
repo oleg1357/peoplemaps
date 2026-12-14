@@ -165,54 +165,6 @@
     width: 100px;
     height: 100px;
   }
-
-  .home-hero {
-    padding: 48px 20px 40px;
-  }
-
-  .home-hero-logo svg {
-    width: 110px;
-    height: 110px;
-  }
-
-  .home-hero-title {
-    font-size: 1.9em;
-  }
-
-  .home-hero-sub {
-    font-size: 1.02em;
-  }
-
-  .home-hero-actions {
-    flex-direction: column;
-    width: 100%;
-  }
-
-  .home-hero-actions .action-btn,
-  .home-hero-actions .action-btn2 {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .home-maps {
-    padding: 16px 16px 48px;
-  }
-
-  .home-maps-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .home-section-title {
-    font-size: 1.6em;
-  }
-
-  .home-cta {
-    padding: 8px 16px 88px;
-  }
-
-  .home-cta-inner {
-    padding: 36px 20px;
-  }
 }
 
 
@@ -262,6 +214,20 @@
     left: 8px;
     right: 8px;
     max-width: none;
+    gap: 6px;
+  }
+
+  /* On a phone the filters are two slim scrolling rows rather than two cards
+     stacked over the map. */
+  .map-filter-chips,
+  .map-rating-filter {
+    padding: 5px 8px;
+  }
+
+  .map-filter-chip,
+  .map-star-btn {
+    padding: 2px 9px;
+    font-size: 12px;
   }
 
   .map-filter-chips,

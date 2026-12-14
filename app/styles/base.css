@@ -117,16 +117,7 @@ a {
   padding-top: var(--header-h);
   box-sizing: border-box;
   overflow-y: auto;
-  /* A soft green wash behind every page, strongest at the top. */
-  background:
-    radial-gradient(1200px 520px at 50% -10%, rgba(97, 198, 122, 0.12), transparent 72%),
-    var(--bg);
-}
-
-[data-theme="dark"] .page {
-  background:
-    radial-gradient(1200px 520px at 50% -10%, rgba(97, 198, 122, 0.1), transparent 72%),
-    var(--bg);
+  background: var(--bg);
 }
 
 .map-container {

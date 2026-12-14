@@ -22,8 +22,9 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--green), var(--info));
-  color: #fff;
+  background: var(--chip);
+  border: 1px solid var(--border);
+  color: var(--green-text);
   font-size: 24px;
   font-weight: 700;
   display: flex;

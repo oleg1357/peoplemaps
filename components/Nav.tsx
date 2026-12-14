@@ -14,9 +14,14 @@ import { cn } from "@/lib/utils";
 const MOBILE_MENU_QUERY = "(max-width: 1000px)";
 
 const linkCls =
-  "inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[15px] font-medium text-ink/80 transition-colors hover:bg-green/12 hover:text-ink max-[1000px]:px-4 max-[1000px]:py-3 max-[1000px]:text-base";
+  "inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] px-2 py-2 text-[15px] font-normal text-muted-foreground transition-colors hover:text-ink max-[1000px]:px-3 max-[1000px]:py-3 max-[1000px]:text-base";
 
-const linkActive = "bg-green/14 font-semibold text-green-text";
+const linkActive = "font-semibold text-ink";
+
+/* The primary action is the one solid green in the bar; everything else is
+   plain text, so the header reads as navigation rather than a row of pills. */
+const ctaCls =
+  "h-auto rounded-[6px] bg-[#247542] px-3.5 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#1c6236] max-[1000px]:h-auto max-[1000px]:justify-start max-[1000px]:px-3 max-[1000px]:py-3 max-[1000px]:text-base";
 
 export function Nav() {
   const { user, logout } = useAuth();
@@ -108,12 +113,7 @@ export function Nav() {
           </Link>
           <Link
             href="/map"
-            className={cn(
-              buttonVariants({
-                className:
-                  "h-auto rounded-full bg-linear-to-r from-green to-green-light px-4 py-2 text-white shadow-(--shadow-sm) transition-[filter,box-shadow] hover:brightness-105 hover:shadow-(--shadow-md) max-[1000px]:h-auto max-[1000px]:justify-start max-[1000px]:px-4 max-[1000px]:py-3 max-[1000px]:text-base",
-              })
-            )}
+            className={cn("pm-nav-cta", buttonVariants({ className: ctaCls }))}
             aria-current={current("/map")}
             onClick={close}
             prefetch={false}
@@ -124,7 +124,7 @@ export function Nav() {
             href="/map?add=1"
             className={cn(
               linkCls,
-              "border border-border bg-surface text-green-text hover:border-green hover:bg-green/10 max-[1000px]:border-0 max-[1000px]:bg-transparent"
+              "max-[1000px]:border-0"
             )}
             onClick={close}
             prefetch={false}
@@ -143,7 +143,7 @@ export function Nav() {
                 type="button"
                 variant="ghost"
                 id="log-out"
-                className="h-auto cursor-pointer rounded-full px-3.5 py-2 text-[15px] font-medium text-ink/80 hover:bg-red-500/10 hover:text-danger max-[1000px]:h-auto max-[1000px]:justify-start max-[1000px]:px-4 max-[1000px]:py-3 max-[1000px]:text-base"
+                className="h-auto cursor-pointer rounded-[6px] px-2 py-2 text-[15px] font-normal text-muted-foreground hover:bg-transparent hover:text-danger max-[1000px]:h-auto max-[1000px]:justify-start max-[1000px]:px-3 max-[1000px]:py-3 max-[1000px]:text-base"
                 onClick={() => {
                   close();
                   logout();

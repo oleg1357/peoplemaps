@@ -10,9 +10,9 @@
   align-items: center;
   padding: 0 clamp(16px, 4vw, 32px);
   z-index: 10001;
-  background: var(--glass);
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  background: var(--glass-solid);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
 
@@ -46,6 +46,15 @@
 
 .peoplemaps-logo {
   display: block;
+}
+
+/* The page you are on is marked with a hairline under the word, not a filled
+   pill. The green "Maps" button is a call to action and carries no rule. */
+#nav .nav-links > a[aria-current="page"]:not(.pm-nav-cta) {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
+  text-decoration-color: var(--ink);
 }
 
 /* ---------- Mobile hamburger ---------- */

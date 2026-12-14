@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { PeopleMapsLogo } from "@/components/Logo";
 import { IconMapMarker } from "@/components/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -15,24 +14,20 @@ const STEPS = [
 export function AboutPage() {
   return (
     <div className="page">
-      <div className="mx-auto max-w-[900px] px-6 pt-16 pb-24">
-        <header className="mb-12 flex flex-col items-center text-center">
-          <PeopleMapsLogo size={96} />
-          <span className="about-eyebrow mt-6">About PeopleMaps</span>
-          <h1 className="mt-3 mb-4 text-[clamp(1.9em,4vw,2.6em)] font-extrabold tracking-[-0.03em] text-ink">
-            Maps made by people, for people.
-          </h1>
-          <p className="mx-auto mt-0 mb-0 max-w-[560px] text-[1.08em] leading-relaxed text-muted-foreground">
-            A collaborative map of the places that matter in your city — the
-            hidden bakery, the community fridge, the quiet bench in the sun.
-          </p>
+      <div className="mx-auto max-w-[820px] px-6 pt-16 pb-24">
+        <header className="home-hero about-hero">
+          <div className="home-hero-body">
+            <span className="home-eyebrow">About PeopleMaps</span>
+            <h1 className="home-hero-title">Maps made by the people who use them.</h1>
+            <p className="home-hero-sub">
+              A collaborative map of the places that matter in your city — the
+              hidden bakery, the community fridge, the quiet bench in the sun.
+            </p>
+          </div>
         </header>
 
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="about-grid">
           <section className="about-card">
-            <span className="about-card-icon">
-              <IconMapMarker size={22} />
-            </span>
             <h2>Why</h2>
             <p>
               Cities are full of useful places nobody knows about. Maps work
@@ -42,9 +37,6 @@ export function AboutPage() {
           </section>
 
           <section className="about-card">
-            <span className="about-card-icon">
-              <PeopleMapsLogo size={24} />
-            </span>
             <h2>How</h2>
             <ol className="about-steps">
               {STEPS.map((step, i) => (
@@ -57,14 +49,11 @@ export function AboutPage() {
           </section>
         </div>
 
-        <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
+        <div className="about-actions">
           <Link
             href="/map"
             prefetch={false}
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "gap-2 rounded-[var(--radius)] px-6 text-base"
-            )}
+            className={cn(buttonVariants({ size: "lg" }), "gap-2 px-6 text-base")}
           >
             <IconMapMarker size={18} /> Open the map
           </Link>
@@ -73,7 +62,7 @@ export function AboutPage() {
             prefetch={false}
             className={cn(
               buttonVariants({ variant: "outline", size: "lg" }),
-              "rounded-[var(--radius)] bg-surface px-6 text-base"
+              "px-6 text-base"
             )}
           >
             Create a profile

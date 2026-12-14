@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { PeopleMapsLogo } from "./Logo";
 import { MapCard, type HomeMapCardData } from "./MapCard";
 import { IconMapMarker } from "./icons";
 import { buttonVariants } from "@/components/ui/button";
@@ -63,67 +62,75 @@ export function HomePage({ liveMaps = [] }: { liveMaps?: HomeMapCardData[] }) {
 
   return (
     <div className="page">
-      <section className="mx-auto flex max-w-[760px] flex-col items-center px-6 pt-[88px] pb-14 text-center">
-        <div className="animate-[home-logo-float_4s_ease-in-out_infinite] pb-7">
-          <PeopleMapsLogo size={150} />
+      <section className="home-hero">
+        <div className="home-hero-body">
+          <span className="home-eyebrow">A community atlas</span>
+          <h1 className="home-hero-title">
+            Good places are better shared.
+          </h1>
+          <p className="home-hero-sub">
+            Find the places people know and love, from neighbourhood cafés to
+            community fridges. Add what you know and help keep each map useful.
+          </p>
+          <div className="home-hero-actions">
+            <Link
+              href="/map"
+              prefetch={false}
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "gap-2 px-6 text-base max-[480px]:w-full max-[480px]:justify-center"
+              )}
+            >
+              <IconMapMarker size={18} /> Explore the map
+            </Link>
+            <Link
+              href="/signup"
+              prefetch={false}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "px-6 text-base max-[480px]:w-full max-[480px]:justify-center"
+              )}
+            >
+              Get started
+            </Link>
+          </div>
         </div>
-        <h1 className="mt-0 mb-5 text-[clamp(2.1em,5vw,3em)] font-extrabold leading-[1.08] tracking-[-0.03em] text-ink">
-          Maps made by people, for people.
-        </h1>
-        <p className="mt-0 mb-8 max-w-[560px] text-[1.12em] leading-relaxed text-muted-foreground">
-          PeopleMaps is a collaborative map of the places that matter in your
-          city — hidden bakeries, community fridges, quiet spots to sit. Anyone
-          can add a spot, rate it, and keep it up to date.
-        </p>
-        <div className="flex flex-wrap items-center justify-center gap-4">
-          <Link
-            href="/map"
-            prefetch={false}
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "gap-2 px-6 text-base max-[480px]:w-full max-[480px]:justify-center"
-            )}
-          >
-            <IconMapMarker size={18} /> Explore the map
-          </Link>
-          <Link
-            href="/signup"
-            prefetch={false}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "lg" }),
-              "px-6 text-base max-[480px]:w-full max-[480px]:justify-center"
-            )}
-          >
-            Get started
-          </Link>
-        </div>
+        {/* What is on the site right now, so the hero says something the page
+            actually holds instead of a decoration. */}
+        <dl className="home-hero-stats">
+          <div>
+            <dt>Public maps</dt>
+            <dd>{allMaps.length}</dd>
+          </div>
+          <div>
+            <dt>Places mapped</dt>
+            <dd>{allMaps.reduce((sum, m) => sum + m.spotCount, 0)}</dd>
+          </div>
+        </dl>
       </section>
 
-      <section className="mx-auto max-w-[1080px] px-6 pt-6 pb-16">
-        <h2 className="mt-0 mb-2 text-center text-[clamp(1.5em,3vw,2em)] font-bold tracking-[-0.02em]">
-          Maps filled by people
-        </h2>
-        <p className="mt-0 mb-6 text-center text-[1.05em] text-muted-foreground">
-          A few maps created and kept fresh by the community.
-        </p>
-        <div className="mb-[18px] flex flex-wrap justify-center gap-2 px-6">
+      <section className="home-maps">
+        <div className="home-section-heading">
+          <div>
+            <span className="home-eyebrow">Explore</span>
+            <h2 className="home-section-title">Maps filled by people</h2>
+          </div>
+          <p className="home-section-sub">Find a map for wherever you want to go.</p>
+        </div>
+        <div className="home-map-filters" aria-label="Filter maps by category">
           {HOME_CATEGORIES.map((c) => (
             <button
               key={c.value}
               type="button"
-              className={cn(
-                "cursor-pointer rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-all",
-                category === c.value
-                  ? "border-green bg-green text-white shadow-(--shadow-sm)"
-                  : "border-border bg-surface text-muted-foreground hover:border-green hover:text-ink"
-              )}
+              className={cn("home-map-filter", category === c.value && "active")}
+              aria-pressed={category === c.value}
               onClick={() => setCategory(c.value)}
             >
               {c.label}
             </button>
           ))}
         </div>
-        <div className="grid gap-5 [grid-template-columns:repeat(auto-fill,minmax(300px,1fr))]">
+        <div className="home-maps-grid">
           {filtered.map((m, i) => (
             <MapCard key={m.id} map={m} index={i} />
           ))}
@@ -156,16 +163,18 @@ export function HomePage({ liveMaps = [] }: { liveMaps?: HomeMapCardData[] }) {
         )}
       </section>
 
-      <section className="mx-auto max-w-[1080px] px-6 pt-4 pb-[72px]">
+      <section className="home-cta">
         <div className="home-cta-inner">
-          <h2>Have a spot worth sharing?</h2>
-          <p>
-            Add your favourite places, rate the ones you know, and help keep the
-            map useful for everyone around you.
-          </p>
+          <div>
+            <h2>Have a spot worth sharing?</h2>
+            <p>
+              Add the places you know, say what makes them worth the trip, and
+              help keep the map useful for everyone around you.
+            </p>
+          </div>
           <Link href="/map?add=1" prefetch={false} className="home-cta-btn">
             <IconMapMarker size={17} />
-            Add a spot to the map
+            Add a spot
           </Link>
         </div>
       </section>
