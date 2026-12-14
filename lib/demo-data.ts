@@ -14,6 +14,7 @@ import type {
   NotificationEntry,
 } from "./types";
 import { parseGeoJson } from "./import";
+import seedAccounts from "./seed-accounts.json";
 import groceriesOsm from "@/public/osm/copenhagen-groceries.json";
 import coffeeOsm from "@/public/osm/best-coffee.json";
 import parksOsm from "@/public/osm/hidden-parks.json";
@@ -36,12 +37,32 @@ export const DEMO_MAP_IDS = {
 // the groceries tidy and the viewer only reads (see lib/auth-data.ts).
 export const DEMO_ADMIN_USER_ID = "7";
 export type DemoMapRole = "moderator" | "reviewer" | "viewer";
-export const DEMO_MAP_ROLES: Record<string, Record<string, DemoMapRole>> = {
-  [DEMO_MAP_IDS.groceries]: { "5": "moderator", "6": "viewer", "8": "reviewer" },
-  [DEMO_MAP_IDS.coffee]: { "5": "reviewer", "8": "reviewer" },
-  [DEMO_MAP_IDS.streetfood]: { "6": "viewer" },
-  [DEMO_MAP_IDS.parks]: { "6": "viewer" },
+
+// The seed accounts' ranks on the demo maps, built from the same JSON the
+// real-DB seed reads (lib/seed-accounts.json), so both paths agree.
+const DEMO_MAP_ID_BY_SLUG: Record<string, string> = {
+  "copenhagen-groceries": DEMO_MAP_IDS.groceries,
+  "best-coffee-in-copenhagen": DEMO_MAP_IDS.coffee,
+  "hidden-parks-gardens": DEMO_MAP_IDS.parks,
+  "street-food-favorites": DEMO_MAP_IDS.streetfood,
+  "copenhagen-graffiti-street-art": DEMO_MAP_IDS.streetart,
+  "copenhagen-public-water-fountains": DEMO_MAP_IDS.water,
+  "late-night-eats": DEMO_MAP_IDS.latenight,
 };
+
+export const DEMO_MAP_ROLES: Record<string, Record<string, DemoMapRole>> =
+  (() => {
+    const out: Record<string, Record<string, DemoMapRole>> = {};
+    for (const account of seedAccounts) {
+      for (const { slug, role } of account.roles) {
+        const mapId = DEMO_MAP_ID_BY_SLUG[slug];
+        if (!mapId) continue;
+        if (!out[mapId]) out[mapId] = {};
+        out[mapId][String(account.id)] = role as DemoMapRole;
+      }
+    }
+    return out;
+  })();
 
 export const DEMO_DEFAULT_ACCENT = "#61C67A";
 export const DEMO_DEFAULT_MARKER = "📍";

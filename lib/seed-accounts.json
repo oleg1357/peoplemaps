@@ -1,0 +1,99 @@
+[
+  {
+    "id": 1,
+    "firstName": "PeopleMaps",
+    "lastName": "Demo",
+    "email": "demo@peoplemaps.app",
+    "password": "demo123",
+    "role": "Owner",
+    "hint": "runs Copenhagen Groceries",
+    "owns": "copenhagen-groceries",
+    "roles": []
+  },
+  {
+    "id": 5,
+    "firstName": "Mia",
+    "lastName": "Moderator",
+    "email": "moderator@peoplemaps.app",
+    "password": "moderator123",
+    "role": "Moderator",
+    "hint": "approves and moderates its spots",
+    "owns": null,
+    "roles": [
+      {
+        "slug": "copenhagen-groceries",
+        "role": "moderator"
+      },
+      {
+        "slug": "best-coffee-in-copenhagen",
+        "role": "reviewer"
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "firstName": "Ravi",
+    "lastName": "Reviewer",
+    "email": "reviewer@peoplemaps.app",
+    "password": "reviewer123",
+    "role": "Reviewer",
+    "hint": "approves and rejects spots, no editing",
+    "owns": null,
+    "roles": [
+      {
+        "slug": "copenhagen-groceries",
+        "role": "reviewer"
+      },
+      {
+        "slug": "best-coffee-in-copenhagen",
+        "role": "reviewer"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "firstName": "Vik",
+    "lastName": "Viewer",
+    "email": "viewer@peoplemaps.app",
+    "password": "viewer123",
+    "role": "Viewer",
+    "hint": "reads a map and changes nothing",
+    "owns": null,
+    "roles": [
+      {
+        "slug": "copenhagen-groceries",
+        "role": "viewer"
+      },
+      {
+        "slug": "street-food-favorites",
+        "role": "viewer"
+      },
+      {
+        "slug": "hidden-parks-gardens",
+        "role": "viewer"
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "firstName": "Cleo",
+    "lastName": "Contributor",
+    "email": "contributor@peoplemaps.app",
+    "password": "contributor123",
+    "role": "Contributor",
+    "hint": "no maps of their own yet",
+    "owns": null,
+    "roles": []
+  },
+  {
+    "id": 7,
+    "firstName": "Ada",
+    "lastName": "Admin",
+    "email": "admin@peoplemaps.app",
+    "password": "admin123",
+    "role": "Admin",
+    "hint": "manages every map",
+    "owns": null,
+    "roles": []
+  }
+]

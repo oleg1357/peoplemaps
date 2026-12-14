@@ -51,7 +51,7 @@ Both modes share the same UI components; the `backendLive` flag in `lib/api-clie
 
 ## Demo accounts
 
-Six accounts, one click each on **/login** (demo mode), so every side of the app can be tried:
+Six fake-email accounts, one click each on **/login** (demo mode), so every side of the app can be tried — and the same six in the real database:
 
 | Role | Email | Password | What it can do |
 | --- | --- | --- | --- |
@@ -62,11 +62,26 @@ Six accounts, one click each on **/login** (demo mode), so every side of the app
 | Contributor | `contributor@peoplemaps.app` | `contributor123` | a plain member: a profile, no maps of their own |
 | Admin | `admin@peoplemaps.app` | `admin123` | runs every seeded map, its owner's included |
 
-The same accounts exist in the **live backend** for testing, with the same fake
-emails: `node scripts/seed-users.mjs` creates them in Supabase (the password is
-set again on accounts that already exist) and writes their roles on the seeded
-maps to MongoDB, then prints the table and the admin's user id to add to
-`ADMIN_USER_IDS`. It is for local and staging only — these passwords are
+### In the real database
+
+The same six accounts go into the **real backend** with one command. Put the
+keys in `.env.local` (it is git-ignored; see `.env.local.example`), then:
+
+```bash
+npm run check:backend   # says which keys are missing and what answers
+npm run seed:users      # the maps, their spots and the six accounts
+```
+
+`seed:users` ([scripts/seed-users.mjs](scripts/seed-users.mjs)) fills an empty
+backend first (`npm run seed:maps`: the map documents in Sanity and their
+spots, zones, routes and photos in MongoDB), creates the six accounts in
+Supabase (the password is set again on accounts that already exist), makes the
+owner account own Copenhagen Groceries, writes the team roles to Mongo's
+`map_roles`, and gives the contributor a spot of their own. It then prints the
+table above and the admin's user id for `ADMIN_USER_IDS`. Finally set
+`NEXT_PUBLIC_BACKEND_LIVE=1` in `.env.local` and restart `npm run dev`.
+
+It is idempotent and meant for local and staging only — these passwords are
 public, so never seed them in production.
 
 ## Getting started
@@ -86,6 +101,9 @@ Open http://localhost:3000. All data is seeded into `localStorage` in demo mode.
 - `npm test` — unit tests (Vitest)
 - `npm run test:watch` — tests in watch mode
 - `npm run test:e2e` — end-to-end tests (Playwright; uses the installed Chrome, or Playwright's Chromium in CI)
+- `npm run check:backend` — says which backend keys `.env.local` is missing and whether Mongo, Supabase and Sanity answer
+- `npm run seed:maps` — puts the maps and their spots into the real backend
+- `npm run seed:users` — puts the six fake-email test accounts and their roles into the real backend
 
 ### Tests
 
@@ -113,8 +131,8 @@ browser (Playwright, `e2e/`), from both sides:
   file, banning and unbanning a user, the per-map display options showing up
   on the map, the five-map limit and the demo's create-map error, and the
   zones, routes and contributors views
-- `roles.spec.ts` — the demo's four accounts, one click each on the login
-  page: the owner's own map with every view, a viewer who reads the lists and
+- `roles.spec.ts` — the demo's accounts, one click each on the login page:
+  the owner's own map with every view, a viewer who reads the lists and
   changes nothing, a moderator who hides and restores a spot but has no
   settings, a reviewer who approves but cannot edit, and the admin who opens
   any map's settings
@@ -146,8 +164,8 @@ Demo mode needs no credentials: the seeded maps, spots, zones and routes live in
 documents needs the Sanity backend), and "Import GeoJSON" adds shapes to a map
 there too. The owner account owns one of their five maps and starts with two
 notifications, one of them unread, so the
-bell has something to show; the moderator, viewer and admin accounts share the
-seeded maps with the ranks listed above.
+bell has something to show; the moderator, reviewer, viewer, contributor and
+admin accounts share the seeded maps with the ranks listed above.
 
 ## Project structure
 
