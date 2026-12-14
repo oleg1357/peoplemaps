@@ -38,7 +38,6 @@
   padding: 48px 20px;
   background: var(--surface);
   border: 1px dashed var(--border);
-  border-radius: var(--radius-lg);
 }
 
 .admin-empty svg {
@@ -48,7 +47,6 @@
 .admin-spot {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   padding: 14px 16px;
   display: flex;
   align-items: center;
@@ -90,7 +88,6 @@
   text-transform: uppercase;
   letter-spacing: .04em;
   padding: 2px 9px;
-  border-radius: var(--radius-pill);
 }
 
 .admin-spot-chip.pending { background: var(--warning-bg); color: var(--warning); }
@@ -121,7 +118,6 @@
   font-size: 11px;
   color: var(--green-text);
   border: 1px solid var(--border);
-  border-radius: 999px;
   background: var(--surface-2);
 }
 
@@ -157,7 +153,6 @@
   margin: 12px 0;
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 
 .admin-panel-group h4 {
@@ -185,7 +180,6 @@
   color: var(--ink);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
   padding: 8px 10px;
 }
 
@@ -201,7 +195,6 @@
   color: var(--ink);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
   padding: 8px 10px;
   resize: vertical;
 }
@@ -234,7 +227,6 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
   border: 2px solid #fff;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
   flex-shrink: 0;
@@ -251,7 +243,6 @@
   align-items: center;
   justify-content: center;
   padding: 1px;
-  border-radius: 50%;
   background: rgba(255, 255, 255, 0.92);
 }
 
@@ -343,7 +334,6 @@
   justify-content: center;
   width: 34px;
   height: 34px;
-  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-2);
   font-size: 18px;
@@ -371,7 +361,6 @@
 .swatch {
   width: 26px;
   height: 26px;
-  border-radius: 50%;
   border: 2px solid #fff;
   box-shadow: 0 0 0 1px var(--border);
   cursor: pointer;
@@ -393,7 +382,6 @@
   height: 30px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
   background: transparent;
   cursor: pointer;
 }
@@ -420,7 +408,6 @@
   width: 30px;
   height: 30px;
   font-size: 15px;
-  border-radius: var(--radius-xs);
 }
 
 .marker-picker-inline input[type="color"] {
@@ -428,7 +415,6 @@
   height: 28px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: var(--radius-xs);
   background: transparent;
   cursor: pointer;
 }
@@ -444,7 +430,6 @@
   display: inline-block;
   width: 16px;
   height: 16px;
-  border-radius: var(--radius-xs);
   border: 1px solid rgba(127, 127, 127, 0.4);
   flex: 0 0 auto;
 }

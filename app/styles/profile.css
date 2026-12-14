@@ -15,13 +15,11 @@
   padding: 20px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
 }
 
 .profile-avatar {
   width: 64px;
   height: 64px;
-  border-radius: 50%;
   background: var(--chip);
   border: 1px solid var(--border);
   color: var(--green-text);
@@ -63,7 +61,6 @@
   padding: 10px 6px;
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
 }
 
 .profile-stat-value {
@@ -111,7 +108,6 @@
 .profile-map-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -199,7 +195,6 @@
   padding: 12px 14px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   flex-wrap: wrap;
 }
 
@@ -248,7 +243,6 @@ a.profile-row-name.link:hover {
   text-transform: uppercase;
   letter-spacing: .04em;
   padding: 2px 9px;
-  border-radius: var(--radius-pill);
 }
 
 .status-chip.open { background: var(--success-bg); color: var(--success); }
@@ -264,7 +258,6 @@ a.profile-row-name.link:hover {
 .profile-photo {
   position: relative;
   display: block;
-  border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--border);
   aspect-ratio: 1;

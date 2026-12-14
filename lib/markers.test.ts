@@ -94,7 +94,7 @@ describe("markerShapeStyle", () => {
       radius: "50%",
       anchorY: 34,
     });
-    expect(markerShapeStyle("square", 38).radius).toBe("26%");
+    expect(markerShapeStyle("square", 38).radius).toBe("0");
     const dot = markerShapeStyle("dot", 38);
     expect(dot.size).toBe(21);
     expect(dot.anchorY).toBe(19);

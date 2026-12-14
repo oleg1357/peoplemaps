@@ -113,6 +113,12 @@ export function MarkerPreview({
   color?: string | null;
   size?: number;
 }) {
+  // At a row's 18–22 px the solid disc and its white face leave no room for
+  // the map's colour, so a small preview turns itself inside out: a white face
+  // ringed in the marker colour. The 34 px settings preview keeps the pin's
+  // real look.
+  const small = size < 24;
+  const markerColor = getMarkerColor(color, DEFAULT_MARKER.color);
   return (
     <span
       className="pm-marker"
@@ -122,7 +128,8 @@ export function MarkerPreview({
         // The emoji shrinks with the disc; at the default 15px it was clipped
         // behind the white keyline on the map buttons' 18px preview.
         fontSize: Math.max(9, Math.round(size * 0.6)),
-        background: getMarkerColor(color, DEFAULT_MARKER.color),
+        background: small ? "#fff" : markerColor,
+        borderColor: small ? markerColor : "#fff",
       }}
     >
       <span>{emoji || DEFAULT_MARKER.emoji}</span>

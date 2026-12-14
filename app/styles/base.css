@@ -20,14 +20,14 @@
   --shadow-lg: 0 4px 10px rgba(17, 26, 23, 0.06), 0 20px 44px rgba(17, 26, 23, 0.14);
   --glass: rgba(255, 255, 255, 0.82);
   --glass-solid: rgba(255, 255, 255, 0.94);
-  /* One radius scale for every surface: controls use --radius-sm, cards and
-     panels --radius-lg, and chips/pills sit on --radius-pill. */
-  --radius-xs: 6px;
-  --radius-sm: 9px;
-  --radius: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 26px;
-  --radius-pill: 999px;
+  /* A flat, square interface: every corner below is 0. The map's pins keep
+     their own circle / square / dot shape (see the end of this file). */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-pill: 0;
   --ease: cubic-bezier(0.22, 0.68, 0.24, 1);
   --dur: 0.18s;
   --header-h: 60px;
@@ -155,3 +155,28 @@ a {
   padding: 2em 0;
 }
 
+/* A flat, square interface: every corner in the app, the map's own Leaflet
+   controls and anything drawn over the map is square. One catch-all rule keeps
+   a rounded corner from creeping back in through a utility class, an inline
+   style or the map library's own CSS; the map's pins are the one exception
+   below, because their circle / square / dot is a map setting. */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}
+
+/* The map's pins are shapes, not corners: the map's Pin shape setting keeps a
+   circle or a dot round (and the admin preview, which has no shape class, is
+   the default circle), while a square pin has square corners. */
+.pm-marker,
+.pm-marker > span,
+.pm-marker.pm-marker-circle,
+.pm-marker.pm-marker-dot {
+  border-radius: 50% !important;
+}
+
+.pm-marker.pm-marker-square,
+.pm-marker.pm-marker-square > span {
+  border-radius: 0 !important;
+}

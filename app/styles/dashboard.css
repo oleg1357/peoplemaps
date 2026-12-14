@@ -24,7 +24,6 @@
 .dash-avatar {
   width: 56px;
   height: 56px;
-  border-radius: 50%;
   background: linear-gradient(135deg, var(--accent, #3b82f6), var(--accent-2, #8b5cf6));
   color: #fff;
   display: flex;
@@ -66,7 +65,6 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  border-radius: 8px 8px 0 0;
   margin-bottom: -1px;
 }
 

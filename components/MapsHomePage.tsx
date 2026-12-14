@@ -307,6 +307,17 @@ function fitOptions(map: L.Map, pinSize: number): L.FitBoundsOptions {
   };
 }
 
+// Leaflet signs its attribution with its own name and a link in the corner.
+// The map credits the people who made the tiles, not the library that drew it,
+// so the prefix (the "Leaflet |" before the tile credit) is dropped.
+function MapCredits() {
+  const map = useMap();
+  useEffect(() => {
+    map.attributionControl.setPrefix(false);
+  }, [map]);
+  return null;
+}
+
 // Wheel zoom is a map setting: the container's prop only covers the first
 // mount, so it is applied again whenever the setting (or the map) changes.
 function ScrollZoom({ enabled }: { enabled: boolean }) {
@@ -2449,6 +2460,7 @@ export function MapsHomePage({
         style={{ height: "100%", width: "100%" }}
       >
         <ScrollZoom enabled={scrollZoom} />
+        <MapCredits />
         {showZoomControl && <ZoomControl position="topright" />}
         {activeMap?.showScale && <ScaleBar units={mapUnits} />}
         <TileLayer

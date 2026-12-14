@@ -110,7 +110,7 @@ export function markerShapeStyle(
     return { size: Math.round(size * 0.56), radius: "50%", anchorY: size / 2 };
   }
   if (shape === "square") {
-    return { size, radius: "26%", anchorY: size - 4 };
+    return { size, radius: "0", anchorY: size - 4 };
   }
   return { size, radius: "50%", anchorY: size - 4 };
 }
