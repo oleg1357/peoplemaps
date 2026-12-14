@@ -1,21 +1,21 @@
-// Plan limits, shared by the server's quota checks and the admin UI. Kept
-// apart from lib/billing.ts (which imports the database and Sanity) so the
-// client bundle can read the numbers without pulling those in.
+// The flat map limit, shared by the server's quota check and the admin UI.
+// Kept apart from the database and Sanity code (lib/admin.ts) so the client
+// bundle can read the number without pulling those in. There is no paid plan
+// for now, so nothing lifts the limit.
 
-// Free plan: how many maps a user may own, counted per visibility. Pro lifts
-// both limits.
-export const FREE_PUBLIC_MAP_LIMIT = 2;
-export const FREE_PRIVATE_MAP_LIMIT = 1;
+// How many maps one person may own — public or private, counted together.
+export const OWNED_MAP_LIMIT = 5;
 
-// The message a blocked map owner sees, for the visibility they ran out of.
-export function quotaMessage(
-  isPublic: "public" | "private",
-  limit: number
-): string {
-  if (isPublic === "private") {
-    return limit === 1
-      ? "Free accounts can have one private map. Upgrade to Pro for more."
-      : `Free accounts can have up to ${limit} private maps. Upgrade to Pro for more.`;
-  }
-  return `Free accounts can have up to ${limit} public maps. Upgrade to Pro for more.`;
+export function mapsLeft(owned: number): number {
+  return Math.max(0, OWNED_MAP_LIMIT - owned);
+}
+
+export function atMapLimit(owned: number): boolean {
+  return owned >= OWNED_MAP_LIMIT;
+}
+
+// The message a blocked map owner sees: five maps is the limit, so creating
+// another means deleting one.
+export function quotaMessage(owned: number): string {
+  return `You can own up to ${OWNED_MAP_LIMIT} maps (you already own ${owned}). Delete one to make room for another.`;
 }

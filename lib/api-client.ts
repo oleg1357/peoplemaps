@@ -70,7 +70,7 @@ import type {
 } from "./types";
 import type { MapCapability, MapRoleType } from "@/lib/roles";
 import { countParsed, parseGeoJson } from "./import";
-import { FREE_PRIVATE_MAP_LIMIT, FREE_PUBLIC_MAP_LIMIT } from "./plan";
+import { OWNED_MAP_LIMIT } from "./plan";
 import {
   fetchRoadRoute as fetchRoadRouteDirect,
   type RoadRoute,
@@ -509,57 +509,21 @@ export interface AdminMapsResponse {
   isAdmin: boolean;
 }
 
-// Free-tier quota + subscription state surfaced to the admin panel.
-export interface BillingStatus {
-  plan: "free" | "pro";
-  isPaid: boolean;
-  subscriptionStatus: string | null;
-  // The free plan's map quota, counted per visibility: 2 public, 1 private.
-  publicMapCount: number;
-  privateMapCount: number;
-  freePublicLimit: number;
-  freePrivateLimit: number;
-  paddleConfigured: boolean;
+// The flat map limit: how many maps this person owns, and the most they may.
+// There is no paid plan for now (see lib/plan.ts).
+export interface MapQuota {
+  owned: number;
+  limit: number;
 }
 
-export async function fetchBillingStatus(): Promise<BillingStatus> {
+export async function fetchMapQuota(): Promise<MapQuota> {
   if (!backendLive) {
-    // Demo mode: the seeded maps belong to the demo account or to other
-    // people, so the same free quota is counted and shown.
+    // Demo mode: the seeded maps record their owner, so the same count is
+    // shown (a team member who owns none sees 0 of 5).
     const { owned } = await demoFetchAdminMaps();
-    const privateMapCount = owned.filter((m) => m.isPublic === "private").length;
-    return {
-      plan: "free",
-      isPaid: false,
-      subscriptionStatus: null,
-      publicMapCount: owned.length - privateMapCount,
-      privateMapCount,
-      freePublicLimit: FREE_PUBLIC_MAP_LIMIT,
-      freePrivateLimit: FREE_PRIVATE_MAP_LIMIT,
-      paddleConfigured: false,
-    };
+    return { owned: owned.length, limit: OWNED_MAP_LIMIT };
   }
-  return req<BillingStatus>("/api/billing/status");
-}
-
-export async function createCheckoutSession(): Promise<{ url: string }> {
-  // Demo mode runs on the free plan and has no Paddle account to check out
-  // with; say so instead of surfacing the API's "not-configured".
-  if (!backendLive) {
-    throw new Error(
-      "Demo mode runs on the free plan — subscriptions need the Paddle backend."
-    );
-  }
-  return req<{ url: string }>("/api/billing/checkout", { method: "POST" });
-}
-
-export async function createPortalSession(): Promise<{ url: string }> {
-  if (!backendLive) {
-    throw new Error(
-      "Demo mode has no subscription to manage — billing needs the Paddle backend."
-    );
-  }
-  return req<{ url: string }>("/api/billing/portal", { method: "POST" });
+  return req<MapQuota>("/api/maps/quota");
 }
 
 export interface CreateMapInput {

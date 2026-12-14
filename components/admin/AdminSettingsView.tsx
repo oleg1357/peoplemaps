@@ -20,7 +20,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { MarkerPicker, AdminField, selectInputCls } from "../AdminPanel";
 import { coverImageUrl } from "@/sanity/lib/images";
-import type { BillingStatus } from "@/lib/api-client";
 import AutoModerationSection from "./AutoModerationSection";
 import type { MapDocument } from "@/lib/types";
 
@@ -67,7 +66,6 @@ function ToggleRow({
 }
 
 export default function AdminSettingsView({
-  quota,
   draft,
   setDraft,
   savingSettings,
@@ -77,9 +75,6 @@ export default function AdminSettingsView({
   onDeleteMap,
   activeMap,
 }: {
-  // The free plan's quota (2 public maps, 1 private): the visibility select
-  // says what switching this map costs, and the option that is used up says so.
-  quota?: BillingStatus | null;
   draft: MapSettingsInput;
   setDraft: (d: MapSettingsInput) => void;
   savingSettings: boolean;
@@ -93,24 +88,6 @@ export default function AdminSettingsView({
   const [coverMsg, setCoverMsg] = useState("");
 
   const coverUrl = activeMap?.coverImage ? coverImageUrl(activeMap.coverImage) : null;
-
-  // Switching visibility moves the map into that quota, so an option is only
-  // blocked once the target is full and this map is not already there.
-  const visibility = draft.isPublic ?? "public";
-  const publicFull =
-    !!quota && !quota.isPaid && quota.publicMapCount >= quota.freePublicLimit;
-  const privateFull =
-    !!quota && !quota.isPaid && quota.privateMapCount >= quota.freePrivateLimit;
-  const publicBlocked = publicFull && visibility !== "public";
-  const privateBlocked = privateFull && visibility !== "private";
-  const publicLabel = publicBlocked
-    ? "Public — free limit reached"
-    : "Public";
-  const privateLabel = privateBlocked
-    ? "Private — free limit reached"
-    : quota && !quota.isPaid
-      ? `Private — ${quota.freePrivateLimit} on the free plan`
-      : "Private";
 
   const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -194,8 +171,8 @@ export default function AdminSettingsView({
         <AdminField label="Visibility">
           <select
             className={selectInputCls}
-            // The quota hint below sits inside the field's label, so name the
-            // select itself and keep its accessible name short.
+            // The select sits inside the field's label, so name it itself and
+            // keep its accessible name short.
             aria-label="Visibility"
             value={draft.isPublic ?? "public"}
             onChange={(e) =>
@@ -205,22 +182,9 @@ export default function AdminSettingsView({
               })
             }
           >
-            <option value="public" disabled={publicBlocked}>
-              {publicLabel}
-            </option>
-            <option value="private" disabled={privateBlocked}>
-              {privateLabel}
-            </option>
+            <option value="public">Public — anyone can view</option>
+            <option value="private">Private — owner only</option>
           </select>
-          {quota && !quota.isPaid && (
-            <span className="text-[11px] font-normal text-muted-foreground">
-              Free plan: {quota.publicMapCount} of {quota.freePublicLimit} public
-              maps and {quota.privateMapCount} of {quota.freePrivateLimit}{" "}
-              {quota.freePrivateLimit === 1 ? "private map" : "private maps"}{" "}
-              used.
-              {publicFull || privateFull ? " Deleting a map frees a slot." : ""}
-            </span>
-          )}
         </AdminField>
         <AdminField label="Description">
           <Textarea

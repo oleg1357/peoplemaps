@@ -14,15 +14,8 @@ export default function AdminCreateMap({
   setCreateTitle,
   setCreateDesc,
   setCreatePublic,
-  isPaid,
-  publicMapCount,
-  privateMapCount,
-  freePublicLimit,
-  freePrivateLimit,
-  upgradeBusy,
-  onUpgrade,
-  manageBusy,
-  onManage,
+  ownedCount,
+  limit,
 }: {
   createTitle: string;
   createDesc: string;
@@ -33,26 +26,15 @@ export default function AdminCreateMap({
   setCreateTitle: (v: string) => void;
   setCreateDesc: (v: string) => void;
   setCreatePublic: (v: "public" | "private") => void;
-  isPaid: boolean;
-  publicMapCount: number;
-  privateMapCount: number;
-  freePublicLimit: number;
-  freePrivateLimit: number;
-  upgradeBusy: boolean;
-  onUpgrade: () => void;
-  manageBusy: boolean;
-  onManage: () => void;
+  // One flat limit for everyone: five maps, public or private (lib/plan.ts).
+  ownedCount: number;
+  limit: number;
 }) {
-  // The free plan holds 2 public maps and 1 private map; Pro lifts both, so
-  // the form disables the option (and the submit) that has run out.
-  const publicRemaining = Math.max(0, freePublicLimit - publicMapCount);
-  const privateRemaining = Math.max(0, freePrivateLimit - privateMapCount);
-  const publicLocked = !isPaid && publicRemaining === 0;
-  const privateLocked = !isPaid && privateRemaining === 0;
-  const chosenLocked = createPublic === "private" ? privateLocked : publicLocked;
+  const left = Math.max(0, limit - ownedCount);
+  const full = left === 0;
   return (
     <form
-      className="mt-4 flex max-w-xl flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm"
+      className="mt-4 mb-4 flex max-w-xl flex-col gap-3 rounded-xl border bg-card p-5 shadow-sm"
       onSubmit={onSubmit}
     >
       <h3 className="font-heading text-base font-semibold">Create a new map</h3>
@@ -73,65 +55,28 @@ export default function AdminCreateMap({
       <AdminField label="Visibility">
         <select
           className={selectInputCls}
+          aria-label="Visibility"
           value={createPublic}
           onChange={(e) => setCreatePublic(e.target.value as "public" | "private")}
         >
           <option value="public">Public — anyone can view</option>
-          {isPaid ? (
-            <option value="private">Private — owner only</option>
-          ) : (
-            <option value="private" disabled={privateLocked}>
-              Private — owner only (
-              {privateLocked
-                ? "free limit reached"
-                : `${freePrivateLimit} on the free plan`}
-              )
-            </option>
-          )}
+          <option value="private">Private — owner only</option>
         </select>
+        <span className="text-[11px] font-normal text-muted-foreground">
+          {ownedCount} of {limit} maps used
+          {full ? " — delete one to make room." : ` · ${left} left`}
+        </span>
       </AdminField>
 
-      {!isPaid && (
-        <div className="flex flex-col items-start gap-2 rounded-lg border bg-muted/40 px-3.5 py-3 text-sm">
-          <span>
-            Free plan: {publicMapCount} of {freePublicLimit} public maps and{" "}
-            {privateMapCount} of {freePrivateLimit} private maps used.
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {publicRemaining} public and {privateRemaining} private left · upgrade
-            for unlimited maps
-          </span>
-          <Button type="button" size="sm" disabled={upgradeBusy} onClick={onUpgrade}>
-            {upgradeBusy ? "Opening checkout…" : "Upgrade to Pro"}
-          </Button>
-        </div>
-      )}
-      {isPaid && (
-        <div className="flex flex-col items-start gap-2 rounded-lg border border-green bg-muted/40 px-3.5 py-3 text-sm text-green-dark">
-          <span>Pro plan — unlimited public and private maps.</span>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={manageBusy}
-            onClick={onManage}
-          >
-            {manageBusy ? "Opening…" : "Manage subscription"}
-          </Button>
-        </div>
-      )}
-
-      {!isPaid && chosenLocked && (
+      {full && (
         <p className="text-sm text-muted-foreground">
-          {createPublic === "private"
-            ? "Your free private map is already used — create this one public, delete it, or upgrade."
-            : `All ${freePublicLimit} free public maps are used — create this one private, delete one, or upgrade.`}
+          You can own up to {limit} maps. Delete one to make room for another.
         </p>
       )}
       {createError && <p className="text-sm text-destructive">{createError}</p>}
       <Button
         type="submit"
-        disabled={createBusy || !createTitle.trim() || chosenLocked}
+        disabled={createBusy || !createTitle.trim() || full}
       >
         {createBusy ? "Creating…" : "Create map"}
       </Button>

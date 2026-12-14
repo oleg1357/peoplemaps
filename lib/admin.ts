@@ -249,3 +249,19 @@ export async function getMapModerators(mapId: string): Promise<MapRole[]> {
     return [];
   }
 }
+
+// How many maps a person owns, public or private: the flat five-map limit
+// counts them together (see lib/plan.ts). Global admins are exempt at the
+// call sites, not here.
+export async function countOwnedMaps(ownerId: string): Promise<number> {
+  if (!serverClient) return 0;
+  try {
+    const owned = await serverClient.fetch<number>(
+      `count(*[_type == "map" && ownerId == $ownerId])`,
+      { ownerId }
+    );
+    return owned ?? 0;
+  } catch {
+    return 0;
+  }
+}

@@ -39,8 +39,6 @@ import {
   exportMapBlob,
   importMapData,
   fetchMapContributors,
-  createCheckoutSession,
-  createPortalSession,
   backendLive,
   type AdminMapEntry,
   type AdminSpotList,
@@ -49,14 +47,14 @@ import {
   type ActivityEntryApi,
   type ActivityFilter,
   type AdminReport,
-  type BillingStatus,
+  type MapQuota,
   type MapSettingsInput,
   type MapRoleEntry,
   type BatchModerationAction,
 } from "@/lib/api-client";
 import type { Spot, Zone, Route, MapBan, MapContributorEntry } from "@/lib/types";
 import { formatCompact } from "@/lib/choropleth";
-import { FREE_PRIVATE_MAP_LIMIT, FREE_PUBLIC_MAP_LIMIT } from "@/lib/plan";
+import { OWNED_MAP_LIMIT } from "@/lib/plan";
 import {
   ALL_CAPABILITIES,
   ROLE_CAPABILITIES,
@@ -189,15 +187,15 @@ export function MarkerPicker({
 
 export function AdminPanel({
   initialMapId,
-  billing,
-  onBillingChange,
+  quota,
+  onQuotaChange,
 }: {
   initialMapId?: string | null;
-  // The plan and its quota come from the dashboard (one fetch for both the
-  // header and this panel); `onBillingChange` reloads them after a map is
-  // created, deleted or switched between public and private.
-  billing: BillingStatus | null;
-  onBillingChange: () => Promise<void>;
+  // How many of the five maps this person owns, fetched once by the dashboard
+  // for both its header and this panel; `onQuotaChange` refreshes it after a
+  // map is created or deleted.
+  quota: MapQuota | null;
+  onQuotaChange: () => Promise<void>;
 }) {
   const { user } = useAuth();
   const [maps, setMaps] = useState<AdminMapEntry[]>([]);
@@ -254,10 +252,6 @@ export function AdminPanel({
   const [createBusy, setCreateBusy] = useState(false);
   const [createdMap, setCreatedMap] = useState<{ _id: string; slug: string | null } | null>(null);
   const [copied, setCopied] = useState(false);
-
-  // Free-tier quota + subscription state.
-  const [upgradeBusy, setUpgradeBusy] = useState(false);
-  const [manageBusy, setManageBusy] = useState(false);
 
   const [draft, setDraft] = useState<MapSettingsInput | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
@@ -332,35 +326,6 @@ export function AdminPanel({
     };
   }, [user, initialMapId]);
 
-  // Redirect the user to Paddle hosted checkout to subscribe to Pro.
-  const handleUpgrade = async () => {
-    if (upgradeBusy) return;
-    setUpgradeBusy(true);
-    setCreateError("");
-    try {
-      const { url } = await createCheckoutSession();
-      window.location.href = url;
-    } catch (err) {
-      setCreateError((err as Error).message || "Could not start checkout.");
-    } finally {
-      setUpgradeBusy(false);
-    }
-  };
-
-  // Open Paddle's customer portal to cancel / update payment details.
-  const handleManageSubscription = async () => {
-    if (manageBusy) return;
-    setManageBusy(true);
-    try {
-      const { url } = await createPortalSession();
-      window.location.href = url;
-    } catch (err) {
-      setCreateError((err as Error).message || "Could not open billing.");
-    } finally {
-      setManageBusy(false);
-    }
-  };
-
   const handleCreateMap = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!createTitle.trim() || createBusy) return;
@@ -376,7 +341,7 @@ export function AdminPanel({
       setCreateTitle("");
       setCreateDesc("");
       setCreating(false);
-      await Promise.all([loadMaps(), onBillingChange()]);
+      await Promise.all([loadMaps(), onQuotaChange()]);
     } catch (err) {
       setCreateError((err as Error).message || "Failed to create map.");
     } finally {
@@ -840,8 +805,6 @@ export function AdminPanel({
         );
         setSettingsSaved(true);
         setTimeout(() => setSettingsSaved(false), 2500);
-        // A visibility switch moves the map into another free quota.
-        await onBillingChange();
       }
     } catch (err) {
       setSettingsError((err as Error).message || "Failed to save settings.");
@@ -856,7 +819,7 @@ export function AdminPanel({
     try {
       await destroyMap(activeMap._id);
       setConfirmDeleteMap(false);
-      await Promise.all([loadMaps(), onBillingChange()]);
+      await Promise.all([loadMaps(), onQuotaChange()]);
       setView("spots");
     } catch (err) {
       setSettingsError((err as Error).message || "Failed to delete map.");
@@ -995,12 +958,13 @@ export function AdminPanel({
           </div>
           <Button
             type="button"
+            variant={creating ? "outline" : "default"}
             onClick={() => {
               setCreating((c) => !c);
               setCreateError("");
             }}
           >
-            <IconPlus size={16} /> {creating ? "Cancel" : "Create map"}
+            {creating ? null : <IconPlus size={16} />} {creating ? "Cancel" : "Create map"}
           </Button>
         </div>
 
@@ -1015,15 +979,8 @@ export function AdminPanel({
             setCreateTitle={setCreateTitle}
             setCreateDesc={setCreateDesc}
             setCreatePublic={setCreatePublic}
-            isPaid={billing?.isPaid ?? false}
-            publicMapCount={billing?.publicMapCount ?? 0}
-            privateMapCount={billing?.privateMapCount ?? 0}
-            freePublicLimit={billing?.freePublicLimit ?? FREE_PUBLIC_MAP_LIMIT}
-            freePrivateLimit={billing?.freePrivateLimit ?? FREE_PRIVATE_MAP_LIMIT}
-            upgradeBusy={upgradeBusy}
-            onUpgrade={handleUpgrade}
-            manageBusy={manageBusy}
-            onManage={handleManageSubscription}
+            ownedCount={quota?.owned ?? 0}
+            limit={quota?.limit ?? OWNED_MAP_LIMIT}
           />
         )}
 
@@ -1424,7 +1381,6 @@ export function AdminPanel({
 
                 {view === "settings" && draft && (
                   <AdminSettingsView
-                    quota={billing}
                     draft={draft}
                     setDraft={setDraft}
                     savingSettings={savingSettings}

@@ -9,7 +9,7 @@ import ProfilePanel from "./ProfilePanel";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { fetchBillingStatus, type BillingStatus } from "@/lib/api-client";
+import { fetchMapQuota, type MapQuota } from "@/lib/api-client";
 
 type DashboardTab = "profile" | "admin";
 
@@ -17,21 +17,22 @@ export default function Dashboard({ initialMapId }: { initialMapId?: string | nu
   const { user, logout } = useAuth();
   const [tab, setTab] = useState<DashboardTab>(initialMapId ? "admin" : "profile");
 
-  // The plan and its map quota, loaded once here and shared with the admin
-  // panel, so the header and the create form always say the same numbers.
-  const [billing, setBilling] = useState<BillingStatus | null>(null);
-  const loadBilling = useCallback(async () => {
+  // How many maps this person owns of the five allowed, loaded once here and
+  // shared with the admin panel, so the header and the create form always say
+  // the same numbers.
+  const [quota, setQuota] = useState<MapQuota | null>(null);
+  const loadQuota = useCallback(async () => {
     try {
-      setBilling(await fetchBillingStatus());
+      setQuota(await fetchMapQuota());
     } catch {
-      // Keep the last known values; the server still enforces the limits.
+      // Keep the last known values; the server still enforces the limit.
     }
   }, []);
 
   useEffect(() => {
     if (!user) return;
-    void loadBilling();
-  }, [user, loadBilling]);
+    void loadQuota();
+  }, [user, loadQuota]);
 
   if (!user) {
     return (
@@ -66,17 +67,17 @@ export default function Dashboard({ initialMapId }: { initialMapId?: string | nu
               <h1 className="m-0 text-[22px] leading-snug text-ink">{displayName}</h1>
               <p className="m-0 text-sm text-muted-foreground">{user.email}</p>
               <p className="mt-1 mb-0 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                <span className="rounded-full bg-chip px-2 py-[2px] font-semibold">
-                  {billing?.isPaid ? "Pro plan" : "Free plan"}
-                </span>
-                {billing && !billing.isPaid && (
-                  <span>
-                    {billing.publicMapCount} of {billing.freePublicLimit} public ·{" "}
-                    {billing.privateMapCount} of {billing.freePrivateLimit}{" "}
-                    {billing.freePrivateLimit === 1
-                      ? "private map"
-                      : "private maps"}
-                  </span>
+                {quota && (
+                  <>
+                    <span className="rounded-full bg-chip px-2 py-[2px] font-semibold">
+                      {quota.owned} of {quota.limit} maps
+                    </span>
+                    <span>
+                      {quota.owned >= quota.limit
+                        ? "Delete one to make room for another."
+                        : "Public or private."}
+                    </span>
+                  </>
                 )}
               </p>
             </div>
@@ -106,8 +107,8 @@ export default function Dashboard({ initialMapId }: { initialMapId?: string | nu
           ) : (
             <AdminPanel
               initialMapId={initialMapId}
-              billing={billing}
-              onBillingChange={loadBilling}
+              quota={quota}
+              onQuotaChange={loadQuota}
             />
           )}
         </div>

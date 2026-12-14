@@ -42,7 +42,7 @@ Both modes share the same UI components; the `backendLive` flag in `lib/api-clie
 - Notifications: the bell in the nav tells a contributor when their spot/zone/route was approved or rejected, and when someone replies to their review (unread badge, mark one/all as read)
 - Accessible panels: the spot and shape panels trap Tab, close on Escape and hand focus back to the map; map messages are announced, and the Layers panel lists zones and routes so they can be opened without aiming at their outline
 - Export and import: owners and moderators download a map as GeoJSON (spots, polygons, circles as rings and routes as lines) or as one CSV table of spots, zones and routes, and import a GeoJSON file back (points become spots, polygons zones and lines routes; works in demo mode too)
-- Billing: free accounts can own 2 public maps and 1 private map — switching a map's visibility moves it into that quota — with Paddle hosted checkout + customer billing portal (Pro lifts both limits; the dashboard header shows the plan and its usage)
+- Map ownership: one person can own up to **5 maps**, public or private, counted together — switching a map's visibility changes nothing, and creating a sixth says to delete one. There are no paid plans for now; the dashboard header and the create form show the count
 - Cover images per map, permalink slugs and a public profile / "my contributions" page
 - Home-page discovery with category filtering
 - Photo uploads are downscaled in the browser (1280 px, JPEG) before they are stored, so they stay small
@@ -83,7 +83,7 @@ Open http://localhost:3000. All data is seeded into `localStorage` in demo mode.
 polygon/circle, zone aggregation, area/length, self-intersection, snapping,
 simplification), the colour ramps/legend, the role capabilities, the marker
 catalog, the GeoJSON import, the road routing (URL, response parsing, time)
-the plan's map-quota messages and the spot builder's presets (their pins, the
+the map limit (five maps, what is left) and the spot builder's presets (their pins, the
 tags they start, the hours they fill and the cap on tags). `npm run test:e2e` drives the demo in a
 browser (Playwright, `e2e/`), from both sides:
 
@@ -100,7 +100,7 @@ browser (Playwright, `e2e/`), from both sides:
 - `admin.spec.ts` — the map's owner: the Map admin tab and its tools, hiding,
   editing and destroying a spot (with the activity log), importing a GeoJSON
   file, banning and unbanning a user, the per-map display options showing up
-  on the map, the free plan's quota and the demo's create-map error, and the
+  on the map, the five-map limit and the demo's create-map error, and the
   zones, routes and contributors views
 - `roles.spec.ts` — the demo's four accounts, one click each on the login
   page: the owner's own map with every view, a viewer who reads the lists and
@@ -132,8 +132,8 @@ clustering on, so a filled map reads at once.
 Demo mode needs no credentials: the seeded maps, spots, zones and routes live in
 `localStorage`, and the Map Admin panel moderates them there (creating new map
 documents needs the Sanity backend), and "Import GeoJSON" adds shapes to a map
-there too. The owner account runs on the free plan (one of its two public maps,
-no private map yet) and starts with two notifications, one of them unread, so the
+there too. The owner account owns one of their five maps and starts with two
+notifications, one of them unread, so the
 bell has something to show; the moderator, viewer and admin accounts share the
 seeded maps with the ranks listed above.
 

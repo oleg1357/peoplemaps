@@ -447,23 +447,3 @@ export interface ProfileData {
   };
 }
 
-// Per-user billing/profile row stored in Mongo (keyed by Supabase auth id).
-// Feeds the free-tier map quota and gates the "private" visibility option.
-export type PlanTier = "free" | "pro";
-
-export type SubscriptionStatus =
-  | "active"
-  | "trialing"
-  | "past_due"
-  | "paused"
-  | "canceled";
-
-export interface UserProfile {
-  userId: string;
-  plan: PlanTier;
-  paddleCustomerId?: string | null;
-  paddleSubscriptionId?: string | null;
-  subscriptionStatus?: SubscriptionStatus | null;
-  proSince?: string | null;
-  updatedAt: string;
-}

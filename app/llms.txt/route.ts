@@ -25,7 +25,7 @@ ${SITE_NAME} is a collaborative, community-managed map of local places. Anyone c
 - Directions between two points (or two spots) follow real roads from the public OSRM servers (drive, walk or cycle), and can be saved as a route.
 - A map's owner sets its look and rules: pin size and names, a pin shape (circle, square or dot), a status ring around each pin, zone names on the map, direction arrows along the routes and the choropleth legend, units, a scale bar, zoom buttons and wheel zoom, the filter card and the action rail, and whether visitors may change a spot's status or report a spot.
 - Maps can be public (viewable by anyone) or private (owner only).
-- A free account can own 2 public maps and 1 private map; Pro lifts both limits.
+- One person can own up to 5 maps (public or private, counted together); there are no paid plans.
 - Users can create accounts to save favourites, watch spots and contribute.
 - Map owners and moderators moderate their content: approve, reject, hide or destroy spots, zones and routes. There are also report and ban systems and an activity log.
 - A map's team holds a role: the owner manages the map itself (settings, team, deletion), moderators control its content, reviewers approve and reject spots, and viewers read and export it. Each person sees only the maps they hold a role on, with their role beside the map's name.

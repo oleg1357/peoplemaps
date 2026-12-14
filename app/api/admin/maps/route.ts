@@ -1,17 +1,13 @@
 import { getDb, COLLECTIONS } from "@/lib/mongodb";
 import { withDb, json } from "@/lib/api";
 import { NextResponse } from "next/server";
-import { getAdminContext, canManageMap, getMap } from "@/lib/admin";
 import {
+  getAdminContext,
+  canManageMap,
+  getMap,
   countOwnedMaps,
-  getUserProfile,
-  isPaidProfile,
-} from "@/lib/billing";
-import {
-  FREE_PRIVATE_MAP_LIMIT,
-  FREE_PUBLIC_MAP_LIMIT,
-  quotaMessage,
-} from "@/lib/plan";
+} from "@/lib/admin";
+import { OWNED_MAP_LIMIT, quotaMessage } from "@/lib/plan";
 import { isMarkerShape } from "@/lib/markers-data";
 import { isRouteProfile } from "@/lib/routing";
 import { MAP_PROJECTION } from "@/sanity/lib/queries";
@@ -183,19 +179,12 @@ export async function POST(req: Request) {
 
   const isPublic = body.isPublic === "private" ? "private" : "public";
 
-  // Free-tier quota: up to FREE_PUBLIC_MAP_LIMIT public maps and
-  // FREE_PRIVATE_MAP_LIMIT private maps. Global admins are exempt.
+  // One flat limit for everyone: a person may own five maps, public or
+  // private, counted together. Global admins are exempt.
   if (!ctx.isGlobalAdmin && ctx.userId) {
-    const [profile, owned] = await Promise.all([
-      getUserProfile(ctx.userId),
-      countOwnedMaps(ctx.userId, isPublic),
-    ]);
-    if (!isPaidProfile(profile)) {
-      const limit =
-        isPublic === "private" ? FREE_PRIVATE_MAP_LIMIT : FREE_PUBLIC_MAP_LIMIT;
-      if (owned >= limit) {
-        return json({ error: quotaMessage(isPublic, limit) }, { status: 403 });
-      }
+    const owned = await countOwnedMaps(ctx.userId);
+    if (owned >= OWNED_MAP_LIMIT) {
+      return json({ error: quotaMessage(owned) }, { status: 403 });
     }
   }
 
@@ -391,24 +380,8 @@ export async function PATCH(req: Request) {
   if (input.description !== undefined) patch.description = String(input.description ?? "");
   if (input.isPublic !== undefined && String(input.isPublic) !== "") {
     const nextIsPublic = input.isPublic === "private" ? "private" : "public";
-    // Switching visibility moves the map into that visibility's free quota
-    // (2 public maps, 1 private): the map is left out of its own count.
-    if (!ctx.isGlobalAdmin && ctx.userId) {
-      const [profile, current, owned] = await Promise.all([
-        getUserProfile(ctx.userId),
-        getMap(String(mapId)),
-        countOwnedMaps(ctx.userId, nextIsPublic),
-      ]);
-      if (!isPaidProfile(profile)) {
-        const limit =
-          nextIsPublic === "private" ? FREE_PRIVATE_MAP_LIMIT : FREE_PUBLIC_MAP_LIMIT;
-        const alreadyThere = (current?.isPublic ?? "public") === nextIsPublic;
-        const used = alreadyThere ? Math.max(0, owned - 1) : owned;
-        if (used >= limit) {
-          return json({ error: quotaMessage(nextIsPublic, limit) }, { status: 403 });
-        }
-      }
-    }
+    // The limit counts maps owned, not their visibility, so switching one
+    // between public and private never runs into it.
     patch.isPublic = nextIsPublic;
   }
   if (input.accentColor !== undefined) {

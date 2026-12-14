@@ -180,18 +180,17 @@ test("the owner sets the map's display options, and the map follows", async ({
   await expect(page.locator(".choropleth-legend-wrap")).toHaveCount(0);
 });
 
-test("the free plan's quota is shown, and the demo cannot create a map", async ({
+test("the five-map limit is shown, and the demo cannot create a map", async ({
   page,
 }) => {
   await signIn(page);
   await openMapAdmin(page);
 
-  // The header says how much of the free plan is used, and the create form
-  // says what is left (the demo account owns one public map).
-  await expect(page.getByText("1 of 2 public ·")).toBeVisible();
+  // The header says how many of the five maps the owner has, and the create
+  // form says how many are left (the demo account owns one).
+  await expect(page.getByText("1 of 5 maps")).toBeVisible();
   await page.getByRole("button", { name: "Create map" }).click();
-  await expect(page.getByText("1 of 2 public maps")).toBeVisible();
-  await expect(page.getByText("0 of 1 private maps")).toBeVisible();
+  await expect(page.getByText("1 of 5 maps used · 4 left")).toBeVisible();
 
   // A new map document needs Sanity, so the demo says what is missing.
   await page.getByLabel("Title").fill("E2E Map");

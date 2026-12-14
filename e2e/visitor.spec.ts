@@ -154,7 +154,7 @@ test("a new account signs up, sees its dashboard and signs out again", async ({
     page.getByRole("heading", { level: 1, name: "Ada Visitor" })
   ).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
-  await expect(page.getByText("Free plan")).toBeVisible();
+  await expect(page.getByText("0 of 5 maps")).toBeVisible();
 
   await signOut(page);
 });
